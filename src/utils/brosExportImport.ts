@@ -58,8 +58,8 @@ function headerRow(labels: string[]): Row {
   return labels.map((label) =>
     cell(label, {
       fontWeight: 'bold',
-      backgroundColor: '#5C4438',
-      color: '#F5A3C4',
+      backgroundColor: '#4D2F2D',
+      color: '#F7C6CE',
     })
   );
 }

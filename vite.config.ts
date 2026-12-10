@@ -25,8 +25,8 @@ export default defineConfig(() => {
           short_name: 'elcraft karyawan',
           description:
             'Aplikasi pemantau kinerja, absensi GPS selfie kamera langsung, hasil produksi manik-manik, tugas, dan analisis kulakan AI untuk elcraft aksesoris.',
-          theme_color: '#FFF6F9',
-          background_color: '#FFF6F9',
+          theme_color: '#E3DEDB',
+          background_color: '#E3DEDB',
           display: 'standalone',
           orientation: 'any',
           start_url: '/',

@@ -53,23 +53,23 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
   const doneTasks = empTasks.filter((t) => t.status === 'selesai').length;
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#3B2A22]/55 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-[#FFFFFF] border border-[#F2DCE4] rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 bg-[#3B2321]/55 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+      <div className="bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
         {/* Profile Header */}
-        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 px-6 py-5 border-b border-[#F2DCE4]">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 px-6 py-5 border-b border-[#D7CEC9]">
           <div className="flex items-center gap-4">
             <img
               src={employee.avatarUrl}
               alt={employee.name}
-              className="w-16 h-16 rounded-full object-cover border-2 border-[#C73672] shrink-0"
+              className="w-16 h-16 rounded-full object-cover border-2 border-[#A34257] shrink-0"
             />
             <div>
-              <h3 className="text-lg font-bold text-[#4A352A]">{employee.name}</h3>
-              <p className="text-xs text-[#C73672] font-medium">
+              <h3 className="text-lg font-bold text-[#4D2F2D]">{employee.name}</h3>
+              <p className="text-xs text-[#A34257] font-medium">
                 {employee.role} · {employee.department}
                 {employee.tenure ? ` · Masa Kerja: ${employee.tenure}` : ''}
               </p>
-              <div className="flex flex-wrap items-center gap-3 mt-1.5 text-[11px] text-[#6E564B]">
+              <div className="flex flex-wrap items-center gap-3 mt-1.5 text-[11px] text-[#6D5854]">
                 <span className="flex items-center gap-1">
                   <MapPin className="w-3.5 h-3.5" />
                   {employee.address ? `${employee.address} (${employee.location})` : employee.location}
@@ -100,7 +100,7 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
                   tasks: empTasks,
                 })
               }
-              className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#24724B] bg-[#FFF6F9] hover:bg-[#F2DCE4] border border-[#24724B]/40 rounded-xl cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#24724B] bg-[#F1ECE9] hover:bg-[#D7CEC9] border border-[#24724B]/40 rounded-xl cursor-pointer"
               title={`Ekspor seluruh absen & kinerja ${employee.name} ke Excel`}
             >
               <FileSpreadsheet className="w-3.5 h-3.5" />
@@ -113,7 +113,7 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
                   onClose();
                   onEditEmployee(employee);
                 }}
-                className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#C73672] bg-[#FFF6F9] border border-[#C73672]/40 rounded-xl cursor-pointer"
+                className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#A34257] bg-[#F1ECE9] border border-[#A34257]/40 rounded-xl cursor-pointer"
               >
                 <Edit3 className="w-3.5 h-3.5" />
                 <span>Edit Data</span>
@@ -126,7 +126,7 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
                   onClose();
                   onAssignTask(employee);
                 }}
-                className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#4A352A] bg-[#F07BA6] hover:bg-[#E86D9C] rounded-xl cursor-pointer"
+                className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#4D2F2D] bg-[#F2B6C0] hover:bg-[#E89EA9] rounded-xl cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Beri Tugas</span>
@@ -135,7 +135,7 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="p-2 text-[#6E564B] hover:text-[#4A352A] bg-[#FFF6F9] rounded-lg cursor-pointer"
+              className="p-2 text-[#6D5854] hover:text-[#4D2F2D] bg-[#F1ECE9] rounded-lg cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -145,20 +145,20 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
         {/* Body */}
         <div className="p-6 overflow-y-auto space-y-6">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="p-3.5 rounded-xl bg-[#FFF6F9] border border-[#F2DCE4]">
-              <p className="text-[11px] text-[#6E564B]">Hari Hadir</p>
-              <p className="text-lg font-bold text-[#4A352A]">{presentDays} hari</p>
+            <div className="p-3.5 rounded-xl bg-[#F1ECE9] border border-[#D7CEC9]">
+              <p className="text-[11px] text-[#6D5854]">Hari Hadir</p>
+              <p className="text-lg font-bold text-[#4D2F2D]">{presentDays} hari</p>
             </div>
-            <div className="p-3.5 rounded-xl bg-[#FFF6F9] border border-[#F2DCE4]">
-              <p className="text-[11px] text-[#6E564B]">Total Produksi</p>
-              <p className="text-lg font-bold text-[#C73672]">{totalPcs} pcs</p>
+            <div className="p-3.5 rounded-xl bg-[#F1ECE9] border border-[#D7CEC9]">
+              <p className="text-[11px] text-[#6D5854]">Total Produksi</p>
+              <p className="text-lg font-bold text-[#A34257]">{totalPcs} pcs</p>
             </div>
-            <div className="p-3.5 rounded-xl bg-[#FFF6F9] border border-[#F2DCE4]">
-              <p className="text-[11px] text-[#6E564B]">Total Jasa</p>
+            <div className="p-3.5 rounded-xl bg-[#F1ECE9] border border-[#D7CEC9]">
+              <p className="text-[11px] text-[#6D5854]">Total Jasa</p>
               <p className="text-lg font-bold text-[#24724B]">{formatRupiah(totalJasa)}</p>
             </div>
-            <div className="p-3.5 rounded-xl bg-[#FFF6F9] border border-[#F2DCE4]">
-              <p className="text-[11px] text-[#6E564B]">Nilai Produksi</p>
+            <div className="p-3.5 rounded-xl bg-[#F1ECE9] border border-[#D7CEC9]">
+              <p className="text-[11px] text-[#6D5854]">Nilai Produksi</p>
               <p className="text-lg font-bold text-[#9E630B]">{formatRupiah(totalNilai)}</p>
             </div>
           </div>
@@ -166,39 +166,39 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
           {/* Attendance History */}
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <h4 className="text-sm font-bold text-[#4A352A] flex items-center gap-2">
-                <Clock className="w-4 h-4 text-[#C73672]" />
+              <h4 className="text-sm font-bold text-[#4D2F2D] flex items-center gap-2">
+                <Clock className="w-4 h-4 text-[#A34257]" />
                 <span>Riwayat Absensi &amp; Lokasi ({empAtt.length})</span>
               </h4>
               <button
                 type="button"
                 disabled={empAtt.length === 0}
                 onClick={() => void exportAttendanceExcel(empAtt, employee.name)}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-[#24724B] bg-[#FFF6F9] hover:bg-[#F2DCE4] border border-[#24724B]/40 rounded-lg cursor-pointer disabled:opacity-40"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-[#24724B] bg-[#F1ECE9] hover:bg-[#D7CEC9] border border-[#24724B]/40 rounded-lg cursor-pointer disabled:opacity-40"
               >
                 <FileSpreadsheet className="w-3.5 h-3.5" />
                 <span>Ekspor Excel</span>
               </button>
             </div>
             {empAtt.length === 0 ? (
-              <p className="text-xs text-[#6E564B]">Belum ada catatan absensi pada periode ini.</p>
+              <p className="text-xs text-[#6D5854]">Belum ada catatan absensi pada periode ini.</p>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {empAtt.slice(0, 6).map((att) => (
                   <div
                     key={att.id}
-                    className="flex items-center gap-3 p-3 rounded-xl bg-[#FFF6F9] border border-[#F2DCE4]"
+                    className="flex items-center gap-3 p-3 rounded-xl bg-[#F1ECE9] border border-[#D7CEC9]"
                   >
                     <img
                       src={att.photoUrl}
                       alt={att.type}
-                      className="w-12 h-12 rounded-lg object-cover border border-[#C73672]/40 shrink-0"
+                      className="w-12 h-12 rounded-lg object-cover border border-[#A34257]/40 shrink-0"
                     />
                     <div className="min-w-0 flex-1 text-xs">
-                      <p className="font-semibold text-[#4A352A]">
+                      <p className="font-semibold text-[#4D2F2D]">
                         {att.type === 'masuk' ? 'Absen Masuk' : 'Absen Pulang'} · {att.date}
                       </p>
-                      <p className="text-[11px] text-[#6E564B]">
+                      <p className="text-[11px] text-[#6D5854]">
                         {new Date(att.timestamp).toLocaleTimeString('id-ID', {
                           hour: '2-digit',
                           minute: '2-digit',
@@ -209,7 +209,7 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
                         href={`https://www.google.com/maps?q=${att.latitude},${att.longitude}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-[11px] text-[#C73672] hover:underline mt-0.5"
+                        className="inline-flex items-center gap-1 text-[11px] text-[#A34257] hover:underline mt-0.5"
                       >
                         <span>Lihat Peta</span>
                         <ExternalLink className="w-3 h-3" />
@@ -224,26 +224,26 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
           {/* Production History */}
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <h4 className="text-sm font-bold text-[#4A352A] flex items-center gap-2">
-                <Hammer className="w-4 h-4 text-[#C73672]" />
+              <h4 className="text-sm font-bold text-[#4D2F2D] flex items-center gap-2">
+                <Hammer className="w-4 h-4 text-[#A34257]" />
                 <span>Riwayat Produksi ({empProd.length})</span>
               </h4>
               <button
                 type="button"
                 disabled={empProd.length === 0}
                 onClick={() => void exportProductionExcel(empProd, employee.name)}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-[#24724B] bg-[#FFF6F9] hover:bg-[#F2DCE4] border border-[#24724B]/40 rounded-lg cursor-pointer disabled:opacity-40"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-[#24724B] bg-[#F1ECE9] hover:bg-[#D7CEC9] border border-[#24724B]/40 rounded-lg cursor-pointer disabled:opacity-40"
               >
                 <FileSpreadsheet className="w-3.5 h-3.5" />
                 <span>Ekspor Excel</span>
               </button>
             </div>
             {empProd.length === 0 ? (
-              <p className="text-xs text-[#6E564B]">Belum ada hasil produksi pada periode ini.</p>
+              <p className="text-xs text-[#6D5854]">Belum ada hasil produksi pada periode ini.</p>
             ) : (
-              <div className="overflow-x-auto border border-[#F2DCE4] rounded-xl">
+              <div className="overflow-x-auto border border-[#D7CEC9] rounded-xl">
                 <table className="w-full min-w-[540px] text-left text-xs">
-                  <thead className="bg-[#FFF6F9] text-[#6E564B]">
+                  <thead className="bg-[#F1ECE9] text-[#6D5854]">
                     <tr>
                       <th className="py-2 px-3">Tanggal</th>
                       <th className="py-2 px-3">Produk</th>
@@ -252,13 +252,13 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
                       <th className="py-2 px-3">Nilai</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#F2DCE4]">
+                  <tbody className="divide-y divide-[#D7CEC9]">
                     {empProd.slice(0, 12).map((p) => (
                       <tr key={p.id}>
-                        <td className="py-2 px-3 text-[#6E564B]">{p.date}</td>
-                        <td className="py-2 px-3 text-[#4A352A] font-medium">{p.productName}</td>
-                        <td className="py-2 px-3 text-[#4A352A]">{p.qty} pcs</td>
-                        <td className="py-2 px-3 text-[#C73672]">{formatRupiah(p.totalJasa)}</td>
+                        <td className="py-2 px-3 text-[#6D5854]">{p.date}</td>
+                        <td className="py-2 px-3 text-[#4D2F2D] font-medium">{p.productName}</td>
+                        <td className="py-2 px-3 text-[#4D2F2D]">{p.qty} pcs</td>
+                        <td className="py-2 px-3 text-[#A34257]">{formatRupiah(p.totalJasa)}</td>
                         <td className="py-2 px-3 text-[#24724B]">{formatRupiah(p.totalNilai)}</td>
                       </tr>
                     ))}
@@ -270,22 +270,22 @@ export const EmployeeDetailModal: React.FC<EmployeeDetailModalProps> = ({
 
           {/* Tasks Summary */}
           <div className="space-y-2.5">
-            <h4 className="text-sm font-bold text-[#4A352A] flex items-center gap-2">
+            <h4 className="text-sm font-bold text-[#4D2F2D] flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-[#24724B]" />
               <span>
                 Progres Tugas ({doneTasks}/{empTasks.length} Selesai)
               </span>
             </h4>
             {empTasks.length === 0 ? (
-              <p className="text-xs text-[#6E564B]">Belum ada tugas ditugaskan.</p>
+              <p className="text-xs text-[#6D5854]">Belum ada tugas ditugaskan.</p>
             ) : (
               <ul className="space-y-2">
                 {empTasks.map((t) => (
                   <li
                     key={t.id}
-                    className="flex items-center justify-between gap-2 p-3 rounded-xl bg-[#FFF6F9] border border-[#F2DCE4] text-xs"
+                    className="flex items-center justify-between gap-2 p-3 rounded-xl bg-[#F1ECE9] border border-[#D7CEC9] text-xs"
                   >
-                    <span className="text-[#4A352A]">{t.title}</span>
+                    <span className="text-[#4D2F2D]">{t.title}</span>
                     <span
                       className={`px-2 py-0.5 rounded-md text-[11px] font-semibold ${
                         t.status === 'selesai'

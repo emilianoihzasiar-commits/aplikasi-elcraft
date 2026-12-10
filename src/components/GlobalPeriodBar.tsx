@@ -75,7 +75,7 @@ export const GlobalPeriodBar: React.FC<GlobalPeriodBarProps> = ({
   return (
     <section
       aria-label="Filter Periode Global dan Ekspor Laporan"
-      className="bg-[#FFFFFF] border border-[#F2DCE4] rounded-2xl p-3 sm:p-4 space-y-3"
+      className="bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl p-3 sm:p-4 space-y-3"
     >
       <div className="flex items-center justify-between gap-3">
         {/* Compact Period Filter Trigger + Dropdown */}
@@ -87,22 +87,22 @@ export const GlobalPeriodBar: React.FC<GlobalPeriodBarProps> = ({
               setIsExportOpen(false);
             }}
             aria-expanded={isPeriodOpen}
-            className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold bg-[#FFF6F9] hover:bg-[#F2DCE4] border border-[#F2DCE4] hover:border-[#C73672]/50 rounded-xl text-[#4A352A] transition-all cursor-pointer min-h-[38px]"
+            className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold bg-[#F1ECE9] hover:bg-[#D7CEC9] border border-[#D7CEC9] hover:border-[#A34257]/50 rounded-xl text-[#4D2F2D] transition-all cursor-pointer min-h-[38px]"
           >
-            <Calendar className="w-4 h-4 text-[#C73672] shrink-0" />
-            <span className="text-[#6E564B]">Filter Periode:</span>
-            <span className="text-[#C73672]">
+            <Calendar className="w-4 h-4 text-[#A34257] shrink-0" />
+            <span className="text-[#6D5854]">Filter Periode:</span>
+            <span className="text-[#A34257]">
               {period.preset === 'custom' ? label : activePresetLabel}
             </span>
             <ChevronDown
-              className={`w-3.5 h-3.5 text-[#6E564B] transition-transform ${
+              className={`w-3.5 h-3.5 text-[#6D5854] transition-transform ${
                 isPeriodOpen ? 'rotate-180' : ''
               }`}
             />
           </button>
 
           {isPeriodOpen && (
-            <div className="absolute left-0 top-full mt-2 w-56 bg-[#FFFFFF] border border-[#F2DCE4] rounded-xl shadow-2xl p-1.5 z-30 space-y-1">
+            <div className="absolute left-0 top-full mt-2 w-56 bg-[#FAF7F5] border border-[#D7CEC9] rounded-xl shadow-2xl p-1.5 z-30 space-y-1">
               {PRESETS.map((preset) => {
                 const active = period.preset === preset.id;
                 return (
@@ -118,12 +118,12 @@ export const GlobalPeriodBar: React.FC<GlobalPeriodBarProps> = ({
                     }}
                     className={`w-full flex items-center justify-between px-3 py-2 text-xs rounded-lg transition-colors cursor-pointer text-left ${
                       active
-                        ? 'bg-[#F07BA6]/30 text-[#C73672] font-semibold'
-                        : 'text-[#3B261D] hover:bg-[#FFF6F9]'
+                        ? 'bg-[#F2B6C0]/30 text-[#A34257] font-semibold'
+                        : 'text-[#3B2321] hover:bg-[#F1ECE9]'
                     }`}
                   >
                     <span>{preset.label}</span>
-                    {active && <Check className="w-3.5 h-3.5 text-[#C73672]" />}
+                    {active && <Check className="w-3.5 h-3.5 text-[#A34257]" />}
                   </button>
                 );
               })}
@@ -143,7 +143,7 @@ export const GlobalPeriodBar: React.FC<GlobalPeriodBarProps> = ({
             aria-label="Ekspor Laporan"
             aria-expanded={isExportOpen}
             title="Ekspor Laporan (Excel Bulanan, Excel Lengkap, PDF)"
-            className="w-10 h-10 flex items-center justify-center rounded-xl bg-[#F07BA6] hover:bg-[#E86D9C] text-[#3B261D] transition-all cursor-pointer disabled:opacity-50"
+            className="w-10 h-10 flex items-center justify-center rounded-xl bg-[#F2B6C0] hover:bg-[#E89EA9] text-[#3B2321] transition-all cursor-pointer disabled:opacity-50"
           >
             {isExporting ? (
               <RefreshCw className="w-4 h-4 animate-spin" />
@@ -153,7 +153,7 @@ export const GlobalPeriodBar: React.FC<GlobalPeriodBarProps> = ({
           </button>
 
           {isExportOpen && (
-            <div className="absolute right-0 top-full mt-2 w-60 bg-[#FFFFFF] border border-[#F2DCE4] rounded-xl shadow-2xl p-1.5 z-30 space-y-1">
+            <div className="absolute right-0 top-full mt-2 w-60 bg-[#FAF7F5] border border-[#D7CEC9] rounded-xl shadow-2xl p-1.5 z-30 space-y-1">
               <button
                 type="button"
                 disabled={isExporting}
@@ -161,9 +161,9 @@ export const GlobalPeriodBar: React.FC<GlobalPeriodBarProps> = ({
                   setIsExportOpen(false);
                   onExportMonthlyExcel();
                 }}
-                className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-medium text-[#4A352A] hover:bg-[#FFF6F9] rounded-lg transition-colors cursor-pointer text-left disabled:opacity-50"
+                className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-medium text-[#4D2F2D] hover:bg-[#F1ECE9] rounded-lg transition-colors cursor-pointer text-left disabled:opacity-50"
               >
-                <Layers className="w-4 h-4 text-[#C73672] shrink-0" />
+                <Layers className="w-4 h-4 text-[#A34257] shrink-0" />
                 <span>Excel Bulanan (1 Sheet/Bln)</span>
               </button>
 
@@ -174,7 +174,7 @@ export const GlobalPeriodBar: React.FC<GlobalPeriodBarProps> = ({
                   setIsExportOpen(false);
                   onExportFullExcel();
                 }}
-                className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-medium text-[#4A352A] hover:bg-[#FFF6F9] rounded-lg transition-colors cursor-pointer text-left disabled:opacity-50"
+                className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-medium text-[#4D2F2D] hover:bg-[#F1ECE9] rounded-lg transition-colors cursor-pointer text-left disabled:opacity-50"
               >
                 <FileSpreadsheet className="w-4 h-4 text-[#24724B] shrink-0" />
                 <span>Ekspor Excel Lengkap</span>
@@ -187,7 +187,7 @@ export const GlobalPeriodBar: React.FC<GlobalPeriodBarProps> = ({
                   setIsExportOpen(false);
                   onExportFullPdf();
                 }}
-                className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-medium text-[#4A352A] hover:bg-[#FFF6F9] rounded-lg transition-colors cursor-pointer text-left disabled:opacity-50"
+                className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-medium text-[#4D2F2D] hover:bg-[#F1ECE9] rounded-lg transition-colors cursor-pointer text-left disabled:opacity-50"
               >
                 <FileText className="w-4 h-4 text-[#9E630B] shrink-0" />
                 <span>Ekspor PDF</span>
@@ -198,9 +198,9 @@ export const GlobalPeriodBar: React.FC<GlobalPeriodBarProps> = ({
       </div>
 
       {period.preset === 'custom' && (
-        <div className="flex flex-wrap items-center gap-3 pt-2.5 border-t border-[#F2DCE4]">
+        <div className="flex flex-wrap items-center gap-3 pt-2.5 border-t border-[#D7CEC9]">
           <div className="flex items-center gap-2">
-            <label className="text-xs text-[#6E564B]" htmlFor="filter-start-date">
+            <label className="text-xs text-[#6D5854]" htmlFor="filter-start-date">
               Dari Tanggal:
             </label>
             <input
@@ -208,11 +208,11 @@ export const GlobalPeriodBar: React.FC<GlobalPeriodBarProps> = ({
               type="date"
               value={period.startDate}
               onChange={(e) => onChange({ ...period, startDate: e.target.value })}
-              className="px-3 py-1.5 text-xs bg-[#FFF6F9] border border-[#F2DCE4] focus:border-[#C73672] rounded-lg text-[#4A352A] outline-none"
+              className="px-3 py-1.5 text-xs bg-[#F1ECE9] border border-[#D7CEC9] focus:border-[#A34257] rounded-lg text-[#4D2F2D] outline-none"
             />
           </div>
           <div className="flex items-center gap-2">
-            <label className="text-xs text-[#6E564B]" htmlFor="filter-end-date">
+            <label className="text-xs text-[#6D5854]" htmlFor="filter-end-date">
               Sampai Tanggal:
             </label>
             <input
@@ -220,10 +220,10 @@ export const GlobalPeriodBar: React.FC<GlobalPeriodBarProps> = ({
               type="date"
               value={period.endDate}
               onChange={(e) => onChange({ ...period, endDate: e.target.value })}
-              className="px-3 py-1.5 text-xs bg-[#FFF6F9] border border-[#F2DCE4] focus:border-[#C73672] rounded-lg text-[#4A352A] outline-none"
+              className="px-3 py-1.5 text-xs bg-[#F1ECE9] border border-[#D7CEC9] focus:border-[#A34257] rounded-lg text-[#4D2F2D] outline-none"
             />
           </div>
-          <span className="text-xs text-[#C73672] ml-auto">
+          <span className="text-xs text-[#A34257] ml-auto">
             Aktif: <strong>{label}</strong>
           </span>
         </div>

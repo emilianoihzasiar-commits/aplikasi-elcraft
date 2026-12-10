@@ -79,14 +79,14 @@ export const ProcurementAiPanel: React.FC<ProcurementAiPanelProps> = ({
 
   return (
     <div className="space-y-6">
-      <section className="bg-[#FFFFFF] border border-[#F2DCE4] rounded-2xl p-5 sm:p-6 space-y-4">
+      <section className="bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>
-            <h2 className="text-lg font-bold text-[#4A352A] flex items-center gap-2">
-              <Boxes className="w-5 h-5 text-[#C73672]" />
+            <h2 className="text-lg font-bold text-[#4D2F2D] flex items-center gap-2">
+              <Boxes className="w-5 h-5 text-[#A34257]" />
               <span>Kebutuhan Manik &amp; Analisis Kulakan AI (Kepala Gudang)</span>
             </h2>
-            <p className="text-xs text-[#6E564B]">
+            <p className="text-xs text-[#6D5854]">
               Menghitung pemakaian tiap manik dari produksi periode <strong>{periodLabel}</strong>{' '}
               ditambah saran cadangan belanja +20%.
             </p>
@@ -96,7 +96,7 @@ export const ProcurementAiPanel: React.FC<ProcurementAiPanelProps> = ({
             type="button"
             disabled={loadingAi || beadSummary.length === 0}
             onClick={() => void handleRunProcurementAi()}
-            className="flex items-center justify-center gap-2 px-5 py-3 text-xs font-bold bg-[#F07BA6] hover:bg-[#E86D9C] text-[#3B261D] rounded-xl cursor-pointer disabled:opacity-50 shrink-0"
+            className="flex items-center justify-center gap-2 px-5 py-3 text-xs font-bold bg-[#F2B6C0] hover:bg-[#E89EA9] text-[#3B2321] rounded-xl cursor-pointer disabled:opacity-50 shrink-0"
           >
             {loadingAi ? (
               <RefreshCw className="w-4 h-4 animate-spin" />
@@ -108,16 +108,16 @@ export const ProcurementAiPanel: React.FC<ProcurementAiPanelProps> = ({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="p-4 rounded-xl bg-[#FFF6F9] border border-[#F2DCE4]">
-            <p className="text-xs text-[#6E564B]">Total Jenis Manik Terpakai</p>
-            <p className="text-xl font-bold text-[#4A352A] mt-1">{beadSummary.length} jenis</p>
+          <div className="p-4 rounded-xl bg-[#F1ECE9] border border-[#D7CEC9]">
+            <p className="text-xs text-[#6D5854]">Total Jenis Manik Terpakai</p>
+            <p className="text-xl font-bold text-[#4D2F2D] mt-1">{beadSummary.length} jenis</p>
           </div>
-          <div className="p-4 rounded-xl bg-[#FFF6F9] border border-[#F2DCE4]">
-            <p className="text-xs text-[#6E564B]">Biaya Manik Terpakai</p>
-            <p className="text-xl font-bold text-[#C73672] mt-1">{formatRupiah(totalUsedCost)}</p>
+          <div className="p-4 rounded-xl bg-[#F1ECE9] border border-[#D7CEC9]">
+            <p className="text-xs text-[#6D5854]">Biaya Manik Terpakai</p>
+            <p className="text-xl font-bold text-[#A34257] mt-1">{formatRupiah(totalUsedCost)}</p>
           </div>
-          <div className="p-4 rounded-xl bg-[#FFF6F9] border border-[#F2DCE4]">
-            <p className="text-xs text-[#6E564B]">Estimasi Belanja (+20% Cadangan)</p>
+          <div className="p-4 rounded-xl bg-[#F1ECE9] border border-[#D7CEC9]">
+            <p className="text-xs text-[#6D5854]">Estimasi Belanja (+20% Cadangan)</p>
             <p className="text-xl font-bold text-[#24724B] mt-1">
               {formatRupiah(totalBufferCost)}
             </p>
@@ -133,17 +133,17 @@ export const ProcurementAiPanel: React.FC<ProcurementAiPanelProps> = ({
 
       {/* AI Recommendations Result */}
       {aiResult && (
-        <section className="bg-[#FFFFFF] border border-[#C73672]/50 rounded-2xl p-5 sm:p-6 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-[#F2DCE4]">
+        <section className="bg-[#FAF7F5] border border-[#A34257]/50 rounded-2xl p-5 sm:p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-[#D7CEC9]">
             <div>
-              <h3 className="text-base font-bold text-[#C73672] flex items-center gap-2">
+              <h3 className="text-base font-bold text-[#A34257] flex items-center gap-2">
                 <ShoppingBag className="w-4 h-4" />
                 <span>Rekomendasi Belanja Kulakan AI — {aiResult.periodLabel}</span>
               </h3>
-              <p className="text-xs text-[#4A352A] mt-1">{aiResult.executiveSummary}</p>
+              <p className="text-xs text-[#4D2F2D] mt-1">{aiResult.executiveSummary}</p>
             </div>
             <div className="text-left sm:text-right shrink-0">
-              <p className="text-[11px] text-[#6E564B]">Total Estimasi Anggaran</p>
+              <p className="text-[11px] text-[#6D5854]">Total Estimasi Anggaran</p>
               <p className="text-lg font-bold text-[#24724B]">
                 {formatRupiah(aiResult.totalEstimatedBudget)}
               </p>
@@ -161,26 +161,26 @@ export const ProcurementAiPanel: React.FC<ProcurementAiPanelProps> = ({
               return (
                 <div
                   key={`${rec.beadName}-${idx}`}
-                  className="p-4 rounded-xl bg-[#FFF6F9] border border-[#F2DCE4] space-y-2"
+                  className="p-4 rounded-xl bg-[#F1ECE9] border border-[#D7CEC9] space-y-2"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <h4 className="text-sm font-bold text-[#4A352A]">{rec.beadName}</h4>
+                    <h4 className="text-sm font-bold text-[#4D2F2D]">{rec.beadName}</h4>
                     <span className={`px-2 py-0.5 rounded-md border text-[10px] font-bold ${prioColor}`}>
                       Prioritas {rec.priority}
                     </span>
                   </div>
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-[#6E564B]">
+                    <span className="text-[#6D5854]">
                       Terpakai: {rec.usedQty} {rec.unit}
                     </span>
-                    <span className="text-[#C73672] font-bold">
+                    <span className="text-[#A34257] font-bold">
                       Beli: {rec.recommendedQty} {rec.unit}
                     </span>
                   </div>
                   <p className="text-xs font-semibold text-[#24724B]">
                     Estimasi: {formatRupiah(rec.estimatedCost)}
                   </p>
-                  <p className="text-[11px] text-[#6E564B] leading-relaxed">{rec.note}</p>
+                  <p className="text-[11px] text-[#6D5854] leading-relaxed">{rec.note}</p>
                 </div>
               );
             })}
@@ -190,10 +190,10 @@ export const ProcurementAiPanel: React.FC<ProcurementAiPanelProps> = ({
 
       {/* Visual Cost Bar Chart & Detailed Table */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <section className="lg:col-span-5 bg-[#FFFFFF] border border-[#F2DCE4] rounded-2xl p-5 space-y-3">
-          <h3 className="text-sm font-bold text-[#4A352A]">Grafik Biaya Pemakaian Manik</h3>
+        <section className="lg:col-span-5 bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl p-5 space-y-3">
+          <h3 className="text-sm font-bold text-[#4D2F2D]">Grafik Biaya Pemakaian Manik</h3>
           {beadSummary.length === 0 ? (
-            <p className="text-xs text-[#6E564B] py-8 text-center">
+            <p className="text-xs text-[#6D5854] py-8 text-center">
               Belum ada produksi dengan resep manik pada periode ini.
             </p>
           ) : (
@@ -203,13 +203,13 @@ export const ProcurementAiPanel: React.FC<ProcurementAiPanelProps> = ({
                 return (
                   <div key={`${b.beadName}-${b.unit}`} className="space-y-1">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-[#4A352A] truncate pr-2">{b.beadName}</span>
-                      <span className="text-[#C73672] font-semibold shrink-0">
+                      <span className="text-[#4D2F2D] truncate pr-2">{b.beadName}</span>
+                      <span className="text-[#A34257] font-semibold shrink-0">
                         {formatRupiah(b.totalCost)}
                       </span>
                     </div>
-                    <div className="w-full h-2.5 rounded-full bg-[#FFF6F9] overflow-hidden">
-                      <div className="h-full bg-[#F07BA6]" style={{ width: `${pct}%` }} />
+                    <div className="w-full h-2.5 rounded-full bg-[#F1ECE9] overflow-hidden">
+                      <div className="h-full bg-[#F2B6C0]" style={{ width: `${pct}%` }} />
                     </div>
                   </div>
                 );
@@ -218,14 +218,14 @@ export const ProcurementAiPanel: React.FC<ProcurementAiPanelProps> = ({
           )}
         </section>
 
-        <section className="lg:col-span-7 bg-[#FFFFFF] border border-[#F2DCE4] rounded-2xl p-5 space-y-3">
-          <h3 className="text-sm font-bold text-[#4A352A]">
+        <section className="lg:col-span-7 bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl p-5 space-y-3">
+          <h3 className="text-sm font-bold text-[#4D2F2D]">
             Tabel Rincian Pemakaian &amp; Cadangan +20%
           </h3>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[620px] text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-[#F2DCE4] text-[#6E564B]">
+                <tr className="border-b border-[#D7CEC9] text-[#6D5854]">
                   <th className="py-2.5 px-3">Jenis Manik</th>
                   <th className="py-2.5 px-3">Terpakai</th>
                   <th className="py-2.5 px-3">Biaya Terpakai</th>
@@ -233,26 +233,26 @@ export const ProcurementAiPanel: React.FC<ProcurementAiPanelProps> = ({
                   <th className="py-2.5 px-3">Estimasi Belanja</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F2DCE4]">
+              <tbody className="divide-y divide-[#D7CEC9]">
                 {beadSummary.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="py-8 text-center text-[#6E564B]">
+                    <td colSpan={5} className="py-8 text-center text-[#6D5854]">
                       Tidak ada pemakaian manik pada periode ini.
                     </td>
                   </tr>
                 ) : (
                   beadSummary.map((b) => (
-                    <tr key={`${b.beadName}-${b.unit}`} className="hover:bg-[#FFF6F9]/60">
+                    <tr key={`${b.beadName}-${b.unit}`} className="hover:bg-[#F1ECE9]/60">
                       <td className="py-2.5 px-3">
-                        <p className="font-semibold text-[#4A352A]">{b.beadName}</p>
-                        <p className="text-[10px] text-[#6E564B] truncate max-w-[200px]">
+                        <p className="font-semibold text-[#4D2F2D]">{b.beadName}</p>
+                        <p className="text-[10px] text-[#6D5854] truncate max-w-[200px]">
                           Dipakai di: {b.relatedProducts.join(', ')}
                         </p>
                       </td>
-                      <td className="py-2.5 px-3 text-[#4A352A]">
+                      <td className="py-2.5 px-3 text-[#4D2F2D]">
                         {b.totalQtyUsed.toLocaleString('id-ID')} {b.unit}
                       </td>
-                      <td className="py-2.5 px-3 text-[#C73672] font-medium">
+                      <td className="py-2.5 px-3 text-[#A34257] font-medium">
                         {formatRupiah(b.totalCost)}
                       </td>
                       <td className="py-2.5 px-3 text-[#9E630B] font-bold">
@@ -268,7 +268,7 @@ export const ProcurementAiPanel: React.FC<ProcurementAiPanelProps> = ({
             </table>
           </div>
           {beadSummary.length > 0 && !aiResult && (
-            <p className="text-[11px] text-[#6E564B] flex items-center gap-1.5 pt-1">
+            <p className="text-[11px] text-[#6D5854] flex items-center gap-1.5 pt-1">
               <AlertTriangle className="w-3.5 h-3.5 text-[#9E630B]" />
               <span>
                 Klik tombol &ldquo;Analisis Kulakan AI (+20%)&rdquo; di atas untuk mendapatkan urutan prioritas belanja dan catatan stok dari AI.

@@ -364,14 +364,14 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
   return (
     <div className="space-y-6">
       {offlineQueue.length > 0 && (
-        <div className="bg-[#FFFFFF] border border-[#9E630B]/50 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="bg-[#FAF7F5] border border-[#9E630B]/50 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-start gap-3">
             <CloudOff className="w-5 h-5 text-[#9E630B] shrink-0 mt-0.5" />
             <div>
               <p className="text-sm font-semibold text-[#9E630B]">
                 {offlineQueue.length} Absen Menunggu Sinkronisasi Offline
               </p>
-              <p className="text-xs text-[#6E564B]">
+              <p className="text-xs text-[#6D5854]">
                 Data foto selfie dan koordinat GPS tersimpan aman di perangkat dan siap dikirim saat sinyal stabil.
               </p>
             </div>
@@ -380,7 +380,7 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
             type="button"
             disabled={!isOnline}
             onClick={() => void onSyncOfflineQueue()}
-            className="px-4 py-2 text-xs font-semibold bg-[#F1CE86] text-[#4A352A] rounded-xl cursor-pointer disabled:opacity-50 shrink-0"
+            className="px-4 py-2 text-xs font-semibold bg-[#DEC193] text-[#4D2F2D] rounded-xl cursor-pointer disabled:opacity-50 shrink-0"
           >
             {isOnline ? 'Sinkronkan Sekarang' : 'Menunggu Sinyal...'}
           </button>
@@ -389,21 +389,21 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Live Camera & GPS Form */}
-        <section className="lg:col-span-5 bg-[#FFFFFF] border border-[#F2DCE4] rounded-2xl p-5 sm:p-6 space-y-4">
+        <section className="lg:col-span-5 bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl p-5 sm:p-6 space-y-4">
           <div>
-            <h2 className="text-lg font-bold text-[#4A352A]">Absensi GPS & Kamera Langsung</h2>
-            <p className="text-xs text-[#6E564B]">
+            <h2 className="text-lg font-bold text-[#4D2F2D]">Absensi GPS & Kamera Langsung</h2>
+            <p className="text-xs text-[#6D5854]">
               Catat kehadiran karyawan menggunakan kamera langsung saat ini (galeri foto dinonaktifkan).
             </p>
           </div>
 
           {isManager && activeEmployees.length > 0 && (
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[#4A352A]">
+              <label className="block text-xs font-medium text-[#4D2F2D]">
                 Pilih Karyawan yang Absen
               </label>
               <div className="relative">
-                <Search className="w-3.5 h-3.5 text-[#6E564B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-3.5 h-3.5 text-[#6D5854] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={empSearch}
@@ -416,13 +416,13 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
                     if (match) setSelectedEmpId(match.id);
                   }}
                   placeholder="Cari nama atau kelompok karyawan..."
-                  className="w-full pl-8 pr-3 py-2 text-xs bg-[#FFF6F9] border border-[#F2DCE4] focus:border-[#C73672] rounded-xl text-[#4A352A] outline-none"
+                  className="w-full pl-8 pr-3 py-2 text-xs bg-[#F1ECE9] border border-[#D7CEC9] focus:border-[#A34257] rounded-xl text-[#4D2F2D] outline-none"
                 />
               </div>
               <select
                 value={selectedEmpId}
                 onChange={(e) => setSelectedEmpId(e.target.value)}
-                className="w-full px-3 py-2.5 text-xs bg-[#FFF6F9] border border-[#F2DCE4] focus:border-[#C73672] rounded-xl text-[#4A352A] outline-none"
+                className="w-full px-3 py-2.5 text-xs bg-[#F1ECE9] border border-[#D7CEC9] focus:border-[#A34257] rounded-xl text-[#4D2F2D] outline-none"
               >
                 {filteredEmployees.map((emp) => (
                   <option key={emp.id} value={emp.id}>
@@ -441,8 +441,8 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
                 onClick={() => setAttendanceType(t)}
                 className={`py-3 px-4 rounded-xl border text-sm font-semibold transition-all cursor-pointer ${
                   attendanceType === t
-                    ? 'bg-[#F07BA6] text-[#3B261D] border-[#C73672]'
-                    : 'bg-[#FFF6F9] text-[#4A352A] border-[#F2DCE4] hover:border-[#C73672]/50'
+                    ? 'bg-[#F2B6C0] text-[#3B2321] border-[#A34257]'
+                    : 'bg-[#F1ECE9] text-[#4D2F2D] border-[#D7CEC9] hover:border-[#A34257]/50'
                 }`}
               >
                 {t === 'masuk' ? 'Absen Masuk' : 'Absen Pulang'}
@@ -451,16 +451,16 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
           </div>
 
           {/* Step 1: GPS Location */}
-          <div className="p-4 rounded-xl bg-[#FFF6F9] border border-[#F2DCE4] space-y-2.5">
+          <div className="p-4 rounded-xl bg-[#F1ECE9] border border-[#D7CEC9] space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-[#4A352A] flex items-center gap-1.5">
-                <MapPin className="w-4 h-4 text-[#C73672]" />
+              <span className="text-xs font-semibold text-[#4D2F2D] flex items-center gap-1.5">
+                <MapPin className="w-4 h-4 text-[#A34257]" />
                 <span>1. Kunci Titik Lokasi GPS</span>
               </span>
               <button
                 type="button"
                 onClick={fetchGpsLocation}
-                className="px-3 py-1.5 text-xs font-semibold bg-[#FFFFFF] hover:bg-[#F2DCE4] text-[#C73672] border border-[#C73672]/40 rounded-lg cursor-pointer flex items-center gap-1.5"
+                className="px-3 py-1.5 text-xs font-semibold bg-[#FAF7F5] hover:bg-[#D7CEC9] text-[#A34257] border border-[#A34257]/40 rounded-lg cursor-pointer flex items-center gap-1.5"
               >
                 <Compass className="w-3.5 h-3.5" />
                 <span>{gpsStatus === 'loading' ? 'Mencari GPS...' : coords ? 'Perbarui GPS' : 'Ambil GPS'}</span>
@@ -476,7 +476,7 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
                   <p
                     className={
                       distanceToOffice <= workLocation.radiusMeters
-                        ? 'text-[#6E564B]'
+                        ? 'text-[#6D5854]'
                         : 'text-[#B83B44] font-medium'
                     }
                   >
@@ -487,7 +487,7 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
                 )}
               </div>
             ) : (
-              <p className="text-xs text-[#6E564B]">
+              <p className="text-xs text-[#6D5854]">
                 Ketuk tombol &ldquo;Ambil GPS&rdquo; untuk merekam koordinat lokasi Anda.
               </p>
             )}
@@ -495,17 +495,17 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
           </div>
 
           {/* Step 2: Live Camera Only */}
-          <div className="p-4 rounded-xl bg-[#FFF6F9] border border-[#F2DCE4] space-y-3">
+          <div className="p-4 rounded-xl bg-[#F1ECE9] border border-[#D7CEC9] space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-[#4A352A] flex items-center gap-1.5">
-                <Camera className="w-4 h-4 text-[#C73672]" />
+              <span className="text-xs font-semibold text-[#4D2F2D] flex items-center gap-1.5">
+                <Camera className="w-4 h-4 text-[#A34257]" />
                 <span>2. Selfie Kamera Langsung</span>
               </span>
               {!cameraActive && (
                 <button
                   type="button"
                   onClick={() => void startLiveCamera()}
-                  className="px-3 py-1.5 text-xs font-semibold bg-[#F07BA6] hover:bg-[#E86D9C] text-[#3B261D] rounded-lg cursor-pointer flex items-center gap-1.5"
+                  className="px-3 py-1.5 text-xs font-semibold bg-[#F2B6C0] hover:bg-[#E89EA9] text-[#3B2321] rounded-lg cursor-pointer flex items-center gap-1.5"
                 >
                   <Video className="w-3.5 h-3.5" />
                   <span>{capturedPhoto ? 'Foto Ulang' : 'Buka Kamera'}</span>
@@ -515,7 +515,7 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
 
             {cameraActive && (
               <div className="space-y-2.5">
-                <div className="relative rounded-xl overflow-hidden bg-black aspect-square max-h-72 mx-auto border border-[#C73672]/50">
+                <div className="relative rounded-xl overflow-hidden bg-black aspect-square max-h-72 mx-auto border border-[#A34257]/50">
                   <video
                     ref={videoRef}
                     autoPlay
@@ -528,14 +528,14 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
                   <button
                     type="button"
                     onClick={captureSelfieFromCamera}
-                    className="flex-1 py-2.5 text-xs font-bold bg-[#B5DEC8] text-[#4A352A] rounded-xl cursor-pointer"
+                    className="flex-1 py-2.5 text-xs font-bold bg-[#C4D6CC] text-[#4D2F2D] rounded-xl cursor-pointer"
                   >
                     Ambil Foto Selfie Sekarang
                   </button>
                   <button
                     type="button"
                     onClick={stopCamera}
-                    className="px-3 py-2.5 text-xs text-[#6E564B] bg-[#FFFFFF] border border-[#F2DCE4] rounded-xl cursor-pointer"
+                    className="px-3 py-2.5 text-xs text-[#6D5854] bg-[#FAF7F5] border border-[#D7CEC9] rounded-xl cursor-pointer"
                   >
                     Batal
                   </button>
@@ -548,7 +548,7 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
                 <img
                   src={capturedPhoto}
                   alt="Selfie Absensi"
-                  className="w-44 h-44 object-cover rounded-xl mx-auto border-2 border-[#C73672]"
+                  className="w-44 h-44 object-cover rounded-xl mx-auto border-2 border-[#A34257]"
                 />
                 <p className="text-[11px] text-center text-[#24724B]">
                   Foto selfie kamera terkompresi siap dikirim.
@@ -577,7 +577,7 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
             type="button"
             disabled={submitting}
             onClick={() => void handleSubmitAttendance()}
-            className="w-full py-3.5 px-4 rounded-xl bg-[#F07BA6] hover:bg-[#E86D9C] text-[#3B261D] text-sm font-bold flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+            className="w-full py-3.5 px-4 rounded-xl bg-[#F2B6C0] hover:bg-[#E89EA9] text-[#3B2321] text-sm font-bold flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
           >
             {submitting ? (
               <RefreshCw className="w-4 h-4 animate-spin" />
@@ -597,22 +597,22 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
           {isManager && (
             <form
               onSubmit={(e) => void handleSaveWorkLocation(e)}
-              className="bg-[#FFFFFF] border border-[#F2DCE4] rounded-2xl p-5 space-y-3"
+              className="bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl p-5 space-y-3"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-sm font-bold text-[#4A352A] flex items-center gap-2">
-                    <ShieldAlert className="w-4 h-4 text-[#C73672]" />
+                  <h3 className="text-sm font-bold text-[#4D2F2D] flex items-center gap-2">
+                    <ShieldAlert className="w-4 h-4 text-[#A34257]" />
                     <span>Pengaturan Radius Lokasi Kerja (Owner / Admin)</span>
                   </h3>
-                  <p className="text-xs text-[#6E564B]">
+                  <p className="text-xs text-[#6D5854]">
                     Tentukan titik workshop elcraft aksesoris dan batasan radius GPS opsional.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={useCurrentGpsForOffice}
-                  className="px-3 py-1.5 text-xs font-medium text-[#C73672] bg-[#FFF6F9] border border-[#C73672]/40 rounded-lg cursor-pointer"
+                  className="px-3 py-1.5 text-xs font-medium text-[#A34257] bg-[#F1ECE9] border border-[#A34257]/40 rounded-lg cursor-pointer"
                 >
                   Pakai Lokasi Saya Sekarang
                 </button>
@@ -620,16 +620,16 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div className="sm:col-span-2">
-                  <label className="block text-[11px] text-[#6E564B] mb-1">Nama Lokasi</label>
+                  <label className="block text-[11px] text-[#6D5854] mb-1">Nama Lokasi</label>
                   <input
                     type="text"
                     value={locForm.locationName}
                     onChange={(e) => setLocForm((p) => ({ ...p, locationName: e.target.value }))}
-                    className="w-full px-3 py-2 text-xs bg-[#FFF6F9] border border-[#F2DCE4] rounded-lg text-[#4A352A]"
+                    className="w-full px-3 py-2 text-xs bg-[#F1ECE9] border border-[#D7CEC9] rounded-lg text-[#4D2F2D]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-[#6E564B] mb-1">Latitude</label>
+                  <label className="block text-[11px] text-[#6D5854] mb-1">Latitude</label>
                   <input
                     type="number"
                     step="0.000001"
@@ -637,11 +637,11 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
                     onChange={(e) =>
                       setLocForm((p) => ({ ...p, latitude: Number(e.target.value) || 0 }))
                     }
-                    className="w-full px-3 py-2 text-xs bg-[#FFF6F9] border border-[#F2DCE4] rounded-lg text-[#4A352A]"
+                    className="w-full px-3 py-2 text-xs bg-[#F1ECE9] border border-[#D7CEC9] rounded-lg text-[#4D2F2D]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-[#6E564B] mb-1">Longitude</label>
+                  <label className="block text-[11px] text-[#6D5854] mb-1">Longitude</label>
                   <input
                     type="number"
                     step="0.000001"
@@ -649,7 +649,7 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
                     onChange={(e) =>
                       setLocForm((p) => ({ ...p, longitude: Number(e.target.value) || 0 }))
                     }
-                    className="w-full px-3 py-2 text-xs bg-[#FFF6F9] border border-[#F2DCE4] rounded-lg text-[#4A352A]"
+                    className="w-full px-3 py-2 text-xs bg-[#F1ECE9] border border-[#D7CEC9] rounded-lg text-[#4D2F2D]"
                   />
                 </div>
               </div>
@@ -657,7 +657,7 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <div className="flex items-center gap-4">
                   <div className="flex items-center gap-2">
-                    <label className="text-xs text-[#6E564B]">Radius (m):</label>
+                    <label className="text-xs text-[#6D5854]">Radius (m):</label>
                     <input
                       type="number"
                       min={20}
@@ -669,17 +669,17 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
                           radiusMeters: Math.max(20, Number(e.target.value) || 150),
                         }))
                       }
-                      className="w-24 px-2.5 py-1.5 text-xs bg-[#FFF6F9] border border-[#F2DCE4] rounded-lg text-[#4A352A]"
+                      className="w-24 px-2.5 py-1.5 text-xs bg-[#F1ECE9] border border-[#D7CEC9] rounded-lg text-[#4D2F2D]"
                     />
                   </div>
-                  <label className="flex items-center gap-2 text-xs text-[#4A352A] cursor-pointer">
+                  <label className="flex items-center gap-2 text-xs text-[#4D2F2D] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={locForm.enforceRadius}
                       onChange={(e) =>
                         setLocForm((p) => ({ ...p, enforceRadius: e.target.checked }))
                       }
-                      className="accent-[#C73672]"
+                      className="accent-[#A34257]"
                     />
                     <span>Wajibkan absen di dalam radius</span>
                   </label>
@@ -688,7 +688,7 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
                 <button
                   type="submit"
                   disabled={savingLoc}
-                  className="px-4 py-2 text-xs font-semibold bg-[#F07BA6] hover:bg-[#E86D9C] text-[#3B261D] rounded-xl cursor-pointer flex items-center gap-1.5"
+                  className="px-4 py-2 text-xs font-semibold bg-[#F2B6C0] hover:bg-[#E89EA9] text-[#3B2321] rounded-xl cursor-pointer flex items-center gap-1.5"
                 >
                   <Save className="w-3.5 h-3.5" />
                   <span>{savingLoc ? 'Menyimpan...' : 'Simpan Pengaturan Lokasi'}</span>
@@ -698,14 +698,14 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
           )}
 
           {/* Attendance History Table */}
-          <section className="bg-[#FFFFFF] border border-[#F2DCE4] rounded-2xl p-5 space-y-4">
+          <section className="bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="text-base font-bold text-[#4A352A] flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-[#C73672]" />
+                <h3 className="text-base font-bold text-[#4D2F2D] flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-[#A34257]" />
                   <span>Riwayat Absensi Real-Time ({attendance.length})</span>
                 </h3>
-                <p className="text-xs text-[#6E564B]">
+                <p className="text-xs text-[#6D5854]">
                   {isManager
                     ? 'Menampilkan foto selfie kamera langsung, akurasi GPS, dan tautan Google Maps.'
                     : 'Menampilkan riwayat absensi Anda pada periode terpilih.'}
@@ -715,7 +715,7 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
                 type="button"
                 disabled={attendance.length === 0}
                 onClick={() => void exportAttendanceExcel(attendance)}
-                className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#24724B] bg-[#FFF6F9] hover:bg-[#F2DCE4] border border-[#24724B]/40 rounded-xl cursor-pointer disabled:opacity-40 shrink-0"
+                className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#24724B] bg-[#F1ECE9] hover:bg-[#D7CEC9] border border-[#24724B]/40 rounded-xl cursor-pointer disabled:opacity-40 shrink-0"
                 title="Ekspor riwayat absensi ke file Excel"
               >
                 <FileSpreadsheet className="w-3.5 h-3.5" />
@@ -726,7 +726,7 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
             <div className="overflow-x-auto">
               <table className="w-full min-w-[660px] text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-[#F2DCE4] text-[#6E564B]">
+                  <tr className="border-b border-[#D7CEC9] text-[#6D5854]">
                     <th className="py-2.5 px-3">Selfie</th>
                     <th className="py-2.5 px-3">Karyawan</th>
                     <th className="py-2.5 px-3">Jenis</th>
@@ -735,21 +735,21 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
                     <th className="py-2.5 px-3">Peta</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F2DCE4]">
+                <tbody className="divide-y divide-[#D7CEC9]">
                   {paginatedAttendance.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-8 text-center text-[#6E564B]">
+                      <td colSpan={6} className="py-8 text-center text-[#6D5854]">
                         Belum ada catatan absensi pada periode ini.
                       </td>
                     </tr>
                   ) : (
                     paginatedAttendance.map((rec) => (
-                      <tr key={rec.id} className="hover:bg-[#FFF6F9]/60">
+                      <tr key={rec.id} className="hover:bg-[#F1ECE9]/60">
                         <td className="py-2.5 px-3">
                           <button
                             type="button"
                             onClick={() => setPreviewPhoto(rec)}
-                            className="w-10 h-10 rounded-full overflow-hidden border border-[#C73672]/60 cursor-pointer block"
+                            className="w-10 h-10 rounded-full overflow-hidden border border-[#A34257]/60 cursor-pointer block"
                             title="Lihat foto selfie lebih besar"
                           >
                             <img
@@ -760,8 +760,8 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
                           </button>
                         </td>
                         <td className="py-2.5 px-3">
-                          <p className="font-semibold text-[#4A352A]">{rec.employeeName}</p>
-                          <p className="text-[11px] text-[#6E564B]">
+                          <p className="font-semibold text-[#4D2F2D]">{rec.employeeName}</p>
+                          <p className="text-[11px] text-[#6D5854]">
                             {rec.withinRadius ? 'Dalam Radius' : `Luar Radius (${rec.distanceMeters ?? '-'}m)`}
                           </p>
                         </td>
@@ -776,16 +776,16 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
                             {rec.type === 'masuk' ? 'Masuk' : 'Pulang'}
                           </span>
                         </td>
-                        <td className="py-2.5 px-3 text-[#4A352A]">
+                        <td className="py-2.5 px-3 text-[#4D2F2D]">
                           <p>{rec.date}</p>
-                          <p className="text-[11px] text-[#6E564B]">
+                          <p className="text-[11px] text-[#6D5854]">
                             {new Date(rec.timestamp).toLocaleTimeString('id-ID', {
                               hour: '2-digit',
                               minute: '2-digit',
                             })}
                           </p>
                         </td>
-                        <td className="py-2.5 px-3 text-[#6E564B]">
+                        <td className="py-2.5 px-3 text-[#6D5854]">
                           <p>
                             {rec.latitude.toFixed(5)}, {rec.longitude.toFixed(5)}
                           </p>
@@ -796,7 +796,7 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
                             href={`https://www.google.com/maps?q=${rec.latitude},${rec.longitude}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-[#C73672] hover:text-[#A6285D] font-medium"
+                            className="inline-flex items-center gap-1 text-[#A34257] hover:text-[#8C3448] font-medium"
                           >
                             <span>Buka Peta</span>
                             <ExternalLink className="w-3 h-3" />
@@ -810,7 +810,7 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
             </div>
 
             {totalPages > 1 && (
-              <div className="flex items-center justify-between pt-2 text-xs text-[#6E564B]">
+              <div className="flex items-center justify-between pt-2 text-xs text-[#6D5854]">
                 <span>
                   Halaman {page} dari {totalPages}
                 </span>
@@ -819,7 +819,7 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
                     type="button"
                     disabled={page === 1}
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    className="p-2 rounded-lg bg-[#FFF6F9] border border-[#F2DCE4] disabled:opacity-40 cursor-pointer"
+                    className="p-2 rounded-lg bg-[#F1ECE9] border border-[#D7CEC9] disabled:opacity-40 cursor-pointer"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
@@ -827,7 +827,7 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
                     type="button"
                     disabled={page === totalPages}
                     onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                    className="p-2 rounded-lg bg-[#FFF6F9] border border-[#F2DCE4] disabled:opacity-40 cursor-pointer"
+                    className="p-2 rounded-lg bg-[#F1ECE9] border border-[#D7CEC9] disabled:opacity-40 cursor-pointer"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>
@@ -840,12 +840,12 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
 
       {/* Photo Inspection Modal */}
       {previewPhoto && (
-        <div className="fixed inset-0 z-50 bg-[#3B2A22]/55 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-[#FFFFFF] border border-[#F2DCE4] rounded-2xl max-w-md w-full overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#F2DCE4]">
+        <div className="fixed inset-0 z-50 bg-[#3B2321]/55 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl max-w-md w-full overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#D7CEC9]">
               <div>
-                <p className="text-sm font-bold text-[#4A352A]">{previewPhoto.employeeName}</p>
-                <p className="text-xs text-[#6E564B]">
+                <p className="text-sm font-bold text-[#4D2F2D]">{previewPhoto.employeeName}</p>
+                <p className="text-xs text-[#6D5854]">
                   Absen {previewPhoto.type === 'masuk' ? 'Masuk' : 'Pulang'} · {previewPhoto.date}{' '}
                   {new Date(previewPhoto.timestamp).toLocaleTimeString('id-ID', {
                     hour: '2-digit',
@@ -856,7 +856,7 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
               <button
                 type="button"
                 onClick={() => setPreviewPhoto(null)}
-                className="p-1.5 text-[#6E564B] hover:text-[#4A352A] rounded-lg cursor-pointer"
+                className="p-1.5 text-[#6D5854] hover:text-[#4D2F2D] rounded-lg cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -865,10 +865,10 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
               <img
                 src={previewPhoto.photoUrl}
                 alt={previewPhoto.employeeName}
-                className="w-full max-h-80 object-cover rounded-xl border border-[#F2DCE4]"
+                className="w-full max-h-80 object-cover rounded-xl border border-[#D7CEC9]"
               />
               <div className="flex items-center justify-between text-xs">
-                <span className="text-[#6E564B]">
+                <span className="text-[#6D5854]">
                   GPS: {previewPhoto.latitude.toFixed(5)}, {previewPhoto.longitude.toFixed(5)} (±
                   {previewPhoto.accuracyMeters}m)
                 </span>
@@ -876,7 +876,7 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
                   href={`https://www.google.com/maps?q=${previewPhoto.latitude},${previewPhoto.longitude}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[#C73672] font-semibold flex items-center gap-1"
+                  className="text-[#A34257] font-semibold flex items-center gap-1"
                 >
                   <span>Google Maps</span>
                   <ExternalLink className="w-3.5 h-3.5" />

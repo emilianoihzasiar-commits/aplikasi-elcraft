@@ -328,39 +328,39 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
     <div className="space-y-6">
       {/* KPI Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-[#FFFFFF] border border-[#F2DCE4] rounded-2xl p-5 space-y-2">
-          <div className="flex items-center justify-between text-xs text-[#6E564B]">
+        <div className="bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl p-5 space-y-2">
+          <div className="flex items-center justify-between text-xs text-[#6D5854]">
             <span>Total Produksi</span>
-            <Package className="w-4 h-4 text-[#C73672]" />
+            <Package className="w-4 h-4 text-[#A34257]" />
           </div>
-          <p className="text-2xl font-bold text-[#4A352A]">{totalPcs.toLocaleString('id-ID')} pcs</p>
-          <p className="text-[11px] text-[#6E564B]">{production.length} transaksi produksi</p>
+          <p className="text-2xl font-bold text-[#4D2F2D]">{totalPcs.toLocaleString('id-ID')} pcs</p>
+          <p className="text-[11px] text-[#6D5854]">{production.length} transaksi produksi</p>
         </div>
 
-        <div className="bg-[#FFFFFF] border border-[#F2DCE4] rounded-2xl p-5 space-y-2">
-          <div className="flex items-center justify-between text-xs text-[#6E564B]">
+        <div className="bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl p-5 space-y-2">
+          <div className="flex items-center justify-between text-xs text-[#6D5854]">
             <span>Total Biaya Jasa</span>
-            <Hammer className="w-4 h-4 text-[#C73672]" />
+            <Hammer className="w-4 h-4 text-[#A34257]" />
           </div>
-          <p className="text-2xl font-bold text-[#C73672]">{formatRupiah(totalJasa)}</p>
-          <p className="text-[11px] text-[#6E564B]">Akumulasi upah perajin</p>
+          <p className="text-2xl font-bold text-[#A34257]">{formatRupiah(totalJasa)}</p>
+          <p className="text-[11px] text-[#6D5854]">Akumulasi upah perajin</p>
         </div>
 
-        <div className="bg-[#FFFFFF] border border-[#F2DCE4] rounded-2xl p-5 space-y-2">
-          <div className="flex items-center justify-between text-xs text-[#6E564B]">
+        <div className="bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl p-5 space-y-2">
+          <div className="flex items-center justify-between text-xs text-[#6D5854]">
             <span>Total Nilai Produksi</span>
             <TrendingUp className="w-4 h-4 text-[#24724B]" />
           </div>
           <p className="text-2xl font-bold text-[#24724B]">{formatRupiah(totalNilai)}</p>
-          <p className="text-[11px] text-[#6E564B]">Estimasi omzet barang jadi</p>
+          <p className="text-[11px] text-[#6D5854]">Estimasi omzet barang jadi</p>
         </div>
 
-        <div className="bg-[#FFFFFF] border border-[#F2DCE4] rounded-2xl p-5 space-y-2">
-          <div className="flex items-center justify-between text-xs text-[#6E564B]">
+        <div className="bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl p-5 space-y-2">
+          <div className="flex items-center justify-between text-xs text-[#6D5854]">
             <span>Karyawan Aktif</span>
             <Users className="w-4 h-4 text-[#9E630B]" />
           </div>
-          <p className="text-2xl font-bold text-[#4A352A]">{activeEmployees.length} orang</p>
+          <p className="text-2xl font-bold text-[#4D2F2D]">{activeEmployees.length} orang</p>
           <p className="text-[11px] text-[#9E630B]">
             {pendingEmployees.length > 0
               ? `${pendingEmployees.length} akun menunggu persetujuan`
@@ -371,14 +371,14 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
 
       {/* Pending Approvals Alert */}
       {isManager && pendingEmployees.length > 0 && (
-        <section className="bg-[#FFFFFF] border border-[#9E630B]/50 rounded-2xl p-5 space-y-4">
+        <section className="bg-[#FAF7F5] border border-[#9E630B]/50 rounded-2xl p-5 space-y-4">
           <div className="flex items-center gap-2">
             <UserCheck className="w-5 h-5 text-[#9E630B]" />
             <div>
-              <h3 className="text-base font-bold text-[#4A352A]">
+              <h3 className="text-base font-bold text-[#4D2F2D]">
                 Persetujuan Akun Karyawan Baru ({pendingEmployees.length})
               </h3>
-              <p className="text-xs text-[#6E564B]">
+              <p className="text-xs text-[#6D5854]">
                 Tetapkan peran sebelum karyawan dapat masuk (Owner tunggal tidak bisa diduplikasi).
               </p>
             </div>
@@ -388,12 +388,12 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             {pendingEmployees.map((emp) => (
               <div
                 key={emp.id}
-                className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 rounded-xl bg-[#FFF6F9] border border-[#F2DCE4]"
+                className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 rounded-xl bg-[#F1ECE9] border border-[#D7CEC9]"
               >
                 <div>
-                  <p className="text-sm font-bold text-[#4A352A]">{emp.name}</p>
-                  <p className="text-xs text-[#6E564B]">
-                    Username: <strong className="text-[#C73672]">@{emp.username}</strong> · HP:{' '}
+                  <p className="text-sm font-bold text-[#4D2F2D]">{emp.name}</p>
+                  <p className="text-xs text-[#6D5854]">
+                    Username: <strong className="text-[#A34257]">@{emp.username}</strong> · HP:{' '}
                     {emp.phone}
                   </p>
                 </div>
@@ -406,7 +406,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                         [emp.id]: e.target.value as UserRole,
                       }))
                     }
-                    className="px-3 py-2 text-xs bg-[#FFFFFF] border border-[#F2DCE4] rounded-xl text-[#4A352A]"
+                    className="px-3 py-2 text-xs bg-[#FAF7F5] border border-[#D7CEC9] rounded-xl text-[#4D2F2D]"
                   >
                     <option value="produksi">Tim Produksi</option>
                     <option value="konten">Tim Konten</option>
@@ -416,7 +416,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                   <button
                     type="button"
                     onClick={() => void handleApproveEmployee(emp.id, 'approve')}
-                    className="px-3.5 py-2 text-xs font-bold bg-[#B5DEC8] text-[#4A352A] rounded-xl cursor-pointer flex items-center gap-1"
+                    className="px-3.5 py-2 text-xs font-bold bg-[#C4D6CC] text-[#4D2F2D] rounded-xl cursor-pointer flex items-center gap-1"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>Setujui</span>
@@ -450,14 +450,14 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
 
       {/* Visual SVG Bar & Line Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <section className="lg:col-span-6 bg-[#FFFFFF] border border-[#F2DCE4] rounded-2xl p-5 space-y-4">
+        <section className="lg:col-span-6 bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl p-5 space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <h3 className="text-base font-bold text-[#4A352A] flex items-center gap-2">
-                <BarChart3 className="w-4 h-4 text-[#C73672]" />
+              <h3 className="text-base font-bold text-[#4D2F2D] flex items-center gap-2">
+                <BarChart3 className="w-4 h-4 text-[#A34257]" />
                 <span>Grafik Nilai Produksi per Karyawan</span>
               </h3>
-              <p className="text-xs text-[#6E564B]">
+              <p className="text-xs text-[#6D5854]">
                 {chartShowAll
                   ? `Menampilkan seluruh ${chartStats.length} karyawan sesuai filter.`
                   : `Menampilkan ${chartStats.length} output teratas (dari ${filteredEmployeeStats.length} karyawan).`}
@@ -467,7 +467,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => setChartShowAll((prev) => !prev)}
-                className="px-2.5 py-1 text-[11px] font-semibold bg-[#FFF6F9] border border-[#F2DCE4] hover:border-[#C73672] text-[#C73672] rounded-lg cursor-pointer"
+                className="px-2.5 py-1 text-[11px] font-semibold bg-[#F1ECE9] border border-[#D7CEC9] hover:border-[#A34257] text-[#A34257] rounded-lg cursor-pointer"
               >
                 {chartShowAll ? 'Tampilkan Top 10' : `Lihat Semua (${filteredEmployeeStats.length})`}
               </button>
@@ -484,20 +484,20 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     <button
                       type="button"
                       onClick={() => onSelectEmployee(stat.employee)}
-                      className="font-semibold text-[#4A352A] hover:text-[#C73672] cursor-pointer text-left truncate pr-2"
+                      className="font-semibold text-[#4D2F2D] hover:text-[#A34257] cursor-pointer text-left truncate pr-2"
                     >
                       {stat.employee.name}{' '}
-                      <span className="text-[10px] font-normal text-[#6E564B]">
+                      <span className="text-[10px] font-normal text-[#6D5854]">
                         ({stat.employee.department})
                       </span>
                     </button>
-                    <span className="text-[#C73672] font-bold shrink-0">
+                    <span className="text-[#A34257] font-bold shrink-0">
                       {formatRupiah(stat.nilai)}
                     </span>
                   </div>
-                  <div className="w-full h-3 rounded-full bg-[#FFF6F9] border border-[#F2DCE4] overflow-hidden">
+                  <div className="w-full h-3 rounded-full bg-[#F1ECE9] border border-[#D7CEC9] overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-[#C73672] to-[#F5A3C4] transition-all duration-500"
+                      className="h-full rounded-full bg-gradient-to-r from-[#A34257] to-[#F7C6CE] transition-all duration-500"
                       style={{ width: `${widthPct}%` }}
                     />
                   </div>
@@ -505,27 +505,27 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               );
             })}
             {chartStats.length === 0 && (
-              <p className="text-xs text-[#6E564B] py-6 text-center">
+              <p className="text-xs text-[#6D5854] py-6 text-center">
                 Tidak ada karyawan sesuai filter pencarian.
               </p>
             )}
           </div>
         </section>
 
-        <section className="lg:col-span-6 bg-[#FFFFFF] border border-[#F2DCE4] rounded-2xl p-5 space-y-4">
+        <section className="lg:col-span-6 bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl p-5 space-y-4">
           <div>
-            <h3 className="text-base font-bold text-[#4A352A] flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-[#C73672]" />
+            <h3 className="text-base font-bold text-[#4D2F2D] flex items-center gap-2">
+              <TrendingUp className="w-4 h-4 text-[#A34257]" />
               <span>Tren Produksi Harian &amp; Produk Terlaris</span>
             </h3>
-            <p className="text-xs text-[#6E564B]">
+            <p className="text-xs text-[#6D5854]">
               Grafik garis total pcs harian serta rekap model yang paling sering diproduksi.
             </p>
           </div>
 
-          <div className="bg-[#FFF6F9] border border-[#F2DCE4] rounded-xl p-3">
+          <div className="bg-[#F1ECE9] border border-[#D7CEC9] rounded-xl p-3">
             {dailyTrend.length === 0 ? (
-              <p className="text-xs text-[#6E564B] py-8 text-center">
+              <p className="text-xs text-[#6D5854] py-8 text-center">
                 Belum ada data harian pada periode ini.
               </p>
             ) : (
@@ -537,7 +537,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     y1={y}
                     x2="408"
                     y2={y}
-                    stroke="#F2DCE4"
+                    stroke="#D7CEC9"
                     strokeDasharray="3 3"
                   />
                 ))}
@@ -557,7 +557,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                       {points.length > 1 && (
                         <polyline
                           fill="none"
-                          stroke="#C73672"
+                          stroke="#A34257"
                           strokeWidth="2.5"
                           strokeLinejoin="round"
                           strokeLinecap="round"
@@ -566,18 +566,18 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                       )}
                       {points.map((p) => (
                         <g key={p.date}>
-                          <circle cx={p.x} cy={p.y} r="4" fill="#E86D9C" stroke="#FFF6F9" strokeWidth="1.5" />
+                          <circle cx={p.x} cy={p.y} r="4" fill="#E89EA9" stroke="#F1ECE9" strokeWidth="1.5" />
                           <text
                             x={p.x}
                             y={p.y - 8}
                             textAnchor="middle"
-                            fill="#4A352A"
+                            fill="#4D2F2D"
                             fontSize="9"
                             fontWeight="bold"
                           >
                             {p.pcs}
                           </text>
-                          <text x={p.x} y="124" textAnchor="middle" fill="#6E564B" fontSize="8">
+                          <text x={p.x} y="124" textAnchor="middle" fill="#6D5854" fontSize="8">
                             {p.date.slice(5)}
                           </text>
                         </g>
@@ -590,7 +590,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
           </div>
 
           <div className="space-y-2">
-            <p className="text-xs font-bold text-[#4A352A] flex items-center gap-1.5">
+            <p className="text-xs font-bold text-[#4D2F2D] flex items-center gap-1.5">
               <Award className="w-3.5 h-3.5 text-[#9E630B]" />
               <span>Rekap Produk Paling Sering Diproduksi</span>
             </p>
@@ -600,16 +600,16 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 return (
                   <div
                     key={tp.productName}
-                    className="p-2.5 rounded-xl bg-[#FFF6F9] border border-[#F2DCE4] space-y-1"
+                    className="p-2.5 rounded-xl bg-[#F1ECE9] border border-[#D7CEC9] space-y-1"
                   >
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-[#4A352A] truncate pr-2">
+                      <span className="font-medium text-[#4D2F2D] truncate pr-2">
                         {tp.productName}
                       </span>
-                      <span className="font-bold text-[#C73672] shrink-0">{tp.pcs} pcs</span>
+                      <span className="font-bold text-[#A34257] shrink-0">{tp.pcs} pcs</span>
                     </div>
-                    <div className="w-full h-1.5 rounded-full bg-[#FFFFFF] overflow-hidden">
-                      <div className="h-full bg-[#B5DEC8]" style={{ width: `${pct}%` }} />
+                    <div className="w-full h-1.5 rounded-full bg-[#FAF7F5] overflow-hidden">
+                      <div className="h-full bg-[#C4D6CC]" style={{ width: `${pct}%` }} />
                     </div>
                   </div>
                 );
@@ -620,14 +620,14 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       </div>
 
       {/* Per-Employee Performance Table + Create / Edit / Assign Task Actions */}
-      <section className="bg-[#FFFFFF] border border-[#F2DCE4] rounded-2xl p-5 sm:p-6 space-y-4">
+      <section className="bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
           <div>
-            <h3 className="text-base font-bold text-[#4A352A] flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-[#C73672]" />
+            <h3 className="text-base font-bold text-[#4D2F2D] flex items-center gap-2">
+              <ShieldCheck className="w-5 h-5 text-[#A34257]" />
               <span>Data, Kinerja &amp; Penugasan Karyawan</span>
             </h3>
-            <p className="text-xs text-[#6E564B]">
+            <p className="text-xs text-[#6D5854]">
               Tambah atau edit profil karyawan, atur peran, dan berikan tugas langsung per orang.
             </p>
           </div>
@@ -637,7 +637,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               <button
                 type="button"
                 onClick={openCreateEmployee}
-                className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#4A352A] bg-[#F07BA6] hover:bg-[#E86D9C] rounded-xl cursor-pointer"
+                className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#4D2F2D] bg-[#F2B6C0] hover:bg-[#E89EA9] rounded-xl cursor-pointer"
               >
                 <UserPlus className="w-3.5 h-3.5" />
                 <span>Tambah Karyawan</span>
@@ -646,7 +646,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenAddTask()}
-                className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#C73672] bg-[#FFF6F9] hover:bg-[#F2DCE4] border border-[#C73672]/50 rounded-xl cursor-pointer"
+                className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#A34257] bg-[#F1ECE9] hover:bg-[#D7CEC9] border border-[#A34257]/50 rounded-xl cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Input Tugas</span>
@@ -656,7 +656,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 type="button"
                 disabled={filteredEmployeeStats.length === 0}
                 onClick={() => void exportEmployeeSummaryExcel(filteredEmployeeStats)}
-                className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#24724B] bg-[#FFF6F9] hover:bg-[#F2DCE4] border border-[#24724B]/40 rounded-xl cursor-pointer disabled:opacity-40"
+                className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#24724B] bg-[#F1ECE9] hover:bg-[#D7CEC9] border border-[#24724B]/40 rounded-xl cursor-pointer disabled:opacity-40"
                 title="Ekspor rekap kinerja seluruh karyawan sesuai filter ke Excel"
               >
                 <FileSpreadsheet className="w-3.5 h-3.5" />
@@ -667,9 +667,9 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
         </div>
 
         {/* Filter, Group & Search Bar for 100+ Employees */}
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-[#FFF6F9] border border-[#F2DCE4] rounded-xl p-3">
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-[#F1ECE9] border border-[#D7CEC9] rounded-xl p-3">
           <div className="sm:col-span-5 relative">
-            <Search className="w-4 h-4 text-[#6E564B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-[#6D5854] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={empSearch}
@@ -678,7 +678,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 setEmpPage(1);
               }}
               placeholder="Cari nama, username, atau kelompok..."
-              className="w-full pl-9 pr-3 py-2 text-xs bg-[#FFFFFF] border border-[#F2DCE4] focus:border-[#C73672] rounded-lg text-[#4A352A] outline-none"
+              className="w-full pl-9 pr-3 py-2 text-xs bg-[#FAF7F5] border border-[#D7CEC9] focus:border-[#A34257] rounded-lg text-[#4D2F2D] outline-none"
             />
           </div>
 
@@ -689,7 +689,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 setEmpRoleFilter(e.target.value as UserRole | 'all');
                 setEmpPage(1);
               }}
-              className="w-full px-3 py-2 text-xs bg-[#FFFFFF] border border-[#F2DCE4] rounded-lg text-[#4A352A] outline-none"
+              className="w-full px-3 py-2 text-xs bg-[#FAF7F5] border border-[#D7CEC9] rounded-lg text-[#4D2F2D] outline-none"
             >
               <option value="all">Semua Peran ({activeEmployees.length})</option>
               <option value="produksi">Tim Produksi</option>
@@ -707,7 +707,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 setEmpGroupFilter(e.target.value);
                 setEmpPage(1);
               }}
-              className="w-full px-3 py-2 text-xs bg-[#FFFFFF] border border-[#F2DCE4] rounded-lg text-[#4A352A] outline-none"
+              className="w-full px-3 py-2 text-xs bg-[#FAF7F5] border border-[#D7CEC9] rounded-lg text-[#4D2F2D] outline-none"
             >
               <option value="all">Semua Kelompok</option>
               {departmentOptions.map((dept) => (
@@ -725,7 +725,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 setEmpPageSize(Number(e.target.value));
                 setEmpPage(1);
               }}
-              className="w-full px-3 py-2 text-xs bg-[#FFFFFF] border border-[#F2DCE4] rounded-lg text-[#4A352A] outline-none"
+              className="w-full px-3 py-2 text-xs bg-[#FAF7F5] border border-[#D7CEC9] rounded-lg text-[#4D2F2D] outline-none"
             >
               <option value={15}>15 / halaman</option>
               <option value={25}>25 / halaman</option>
@@ -738,7 +738,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
         <div className="overflow-x-auto">
           <table className="w-full min-w-[960px] text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-[#F2DCE4] text-[#6E564B]">
+              <tr className="border-b border-[#D7CEC9] text-[#6D5854]">
                 <th className="py-2.5 px-3">Karyawan</th>
                 <th className="py-2.5 px-3">Kelompok / Tim</th>
                 <th className="py-2.5 px-3">Peran</th>
@@ -750,7 +750,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 {isManager && <th className="py-2.5 px-3 text-right">Aksi</th>}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#F2DCE4]">
+            <tbody className="divide-y divide-[#D7CEC9]">
               {paginatedEmployeeStats.map((s) => {
                 const canDelete =
                   isManager &&
@@ -758,7 +758,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                   s.employee.id !== currentUser.id;
 
                 return (
-                  <tr key={s.employee.id} className="hover:bg-[#FFF6F9]/60">
+                  <tr key={s.employee.id} className="hover:bg-[#F1ECE9]/60">
                     <td className="py-3 px-3">
                       <button
                         type="button"
@@ -768,19 +768,19 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                         <img
                           src={s.employee.avatarUrl}
                           alt={s.employee.name}
-                          className="w-9 h-9 rounded-full object-cover border border-[#C73672]/70 shrink-0"
+                          className="w-9 h-9 rounded-full object-cover border border-[#A34257]/70 shrink-0"
                         />
                           <div>
-                          <p className="font-bold text-[#4A352A] group-hover:text-[#C73672] transition-colors">
+                          <p className="font-bold text-[#4D2F2D] group-hover:text-[#A34257] transition-colors">
                             {s.employee.name}
                           </p>
-                          <p className="text-[11px] text-[#6E564B]">
+                          <p className="text-[11px] text-[#6D5854]">
                             {s.employee.role}
                             {s.employee.tenure ? ` · ${s.employee.tenure}` : ''}
                             {s.employee.username ? ` · @${s.employee.username}` : ''}
                           </p>
                           {(s.employee.address || s.employee.performanceNote) && (
-                            <p className="text-[10px] text-[#6E564B] truncate max-w-[210px]">
+                            <p className="text-[10px] text-[#6D5854] truncate max-w-[210px]">
                               {[s.employee.performanceNote, s.employee.address].filter(Boolean).join(' · ')}
                             </p>
                           )}
@@ -788,7 +788,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                       </button>
                     </td>
                     <td className="py-3 px-3">
-                      <span className="px-2 py-1 rounded-md bg-[#FFF6F9] border border-[#F2DCE4] text-[#4A352A] text-[11px] whitespace-nowrap">
+                      <span className="px-2 py-1 rounded-md bg-[#F1ECE9] border border-[#D7CEC9] text-[#4D2F2D] text-[11px] whitespace-nowrap">
                         {s.employee.department}
                       </span>
                     </td>
@@ -799,7 +799,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                           onChange={(e) =>
                             void handleRoleChange(s.employee.id, e.target.value as UserRole)
                           }
-                          className="px-2.5 py-1.5 text-xs bg-[#FFF6F9] border border-[#F2DCE4] rounded-lg text-[#4A352A]"
+                          className="px-2.5 py-1.5 text-xs bg-[#F1ECE9] border border-[#D7CEC9] rounded-lg text-[#4D2F2D]"
                         >
                           <option value="produksi">Tim Produksi</option>
                           <option value="konten">Tim Konten</option>
@@ -807,26 +807,26 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                           {isManager && <option value="admin">Admin Sistem</option>}
                         </select>
                       ) : (
-                        <span className="px-2.5 py-1 rounded-md bg-[#F07BA6]/30 text-[#C73672] font-semibold">
+                        <span className="px-2.5 py-1 rounded-md bg-[#F2B6C0]/30 text-[#A34257] font-semibold">
                           {ROLE_LABELS[s.employee.userRole]}
                         </span>
                       )}
                     </td>
-                    <td className="py-3 px-3 font-medium text-[#4A352A]">{s.presentDays} hr</td>
-                    <td className="py-3 px-3 font-bold text-[#4A352A]">{s.pcs} pcs</td>
-                    <td className="py-3 px-3 font-semibold text-[#C73672]">{formatRupiah(s.jasa)}</td>
+                    <td className="py-3 px-3 font-medium text-[#4D2F2D]">{s.presentDays} hr</td>
+                    <td className="py-3 px-3 font-bold text-[#4D2F2D]">{s.pcs} pcs</td>
+                    <td className="py-3 px-3 font-semibold text-[#A34257]">{formatRupiah(s.jasa)}</td>
                     <td className="py-3 px-3 font-semibold text-[#24724B]">
                       {formatRupiah(s.nilai)}
                     </td>
                     <td className="py-3 px-3 min-w-[130px]">
                       <div className="flex items-center justify-between text-[11px] mb-1">
-                        <span className="text-[#4A352A]">
+                        <span className="text-[#4D2F2D]">
                           {s.doneTasks}/{s.totalTasks} tugas
                         </span>
-                        <span className="text-[#6E564B]">{s.taskRate}%</span>
+                        <span className="text-[#6D5854]">{s.taskRate}%</span>
                       </div>
-                      <div className="w-full h-2 rounded-full bg-[#FFF6F9] overflow-hidden">
-                        <div className="h-full bg-[#B5DEC8]" style={{ width: `${s.taskRate}%` }} />
+                      <div className="w-full h-2 rounded-full bg-[#F1ECE9] overflow-hidden">
+                        <div className="h-full bg-[#C4D6CC]" style={{ width: `${s.taskRate}%` }} />
                       </div>
                     </td>
                     {isManager && (
@@ -835,7 +835,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                           <button
                             type="button"
                             onClick={() => openEditEmployee(s.employee)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#FFF6F9] border border-[#F2DCE4] hover:border-[#C73672] text-[#4A352A] hover:text-[#C73672] cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#F1ECE9] border border-[#D7CEC9] hover:border-[#A34257] text-[#4D2F2D] hover:text-[#A34257] cursor-pointer"
                             title="Edit data karyawan"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
@@ -845,7 +845,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                           <button
                             type="button"
                             onClick={() => onOpenAddTask(s.employee.id)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#F07BA6]/30 border border-[#C73672]/40 text-[#C73672] hover:bg-[#F07BA6] hover:text-[#3B261D] font-semibold cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#F2B6C0]/30 border border-[#A34257]/40 text-[#A34257] hover:bg-[#F2B6C0] hover:text-[#3B2321] font-semibold cursor-pointer"
                             title={`Beri tugas ke ${s.employee.name}`}
                           >
                             <Plus className="w-3.5 h-3.5" />
@@ -862,7 +862,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                                 tasks: s.empTasks,
                               })
                             }
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#24724B]/10 border border-[#24724B]/40 text-[#24724B] hover:bg-[#B5DEC8] hover:text-[#4A352A] font-semibold cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#24724B]/10 border border-[#24724B]/40 text-[#24724B] hover:bg-[#C4D6CC] hover:text-[#4D2F2D] font-semibold cursor-pointer"
                             title={`Ekspor absen & kinerja ${s.employee.name} ke Excel`}
                           >
                             <FileSpreadsheet className="w-3.5 h-3.5" />
@@ -875,8 +875,8 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                               onClick={() => void handleDeleteEmployee(s.employee)}
                               className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border cursor-pointer ${
                                 confirmDeleteId === s.employee.id
-                                  ? 'bg-[#EAB0B3] text-[#4A352A] border-[#B83B44] font-bold'
-                                  : 'bg-[#FFF6F9] text-[#6E564B] border-[#F2DCE4] hover:text-[#B83B44]'
+                                  ? 'bg-[#F2B6C0] text-[#4D2F2D] border-[#B83B44] font-bold'
+                                  : 'bg-[#F1ECE9] text-[#6D5854] border-[#D7CEC9] hover:text-[#B83B44]'
                               }`}
                               title="Hapus karyawan"
                             >
@@ -892,7 +892,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               })}
               {paginatedEmployeeStats.length === 0 && (
                 <tr>
-                  <td colSpan={isManager ? 9 : 8} className="py-8 text-center text-xs text-[#6E564B]">
+                  <td colSpan={isManager ? 9 : 8} className="py-8 text-center text-xs text-[#6D5854]">
                     Tidak ada karyawan yang sesuai dengan filter pencarian.
                   </td>
                 </tr>
@@ -903,7 +903,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
 
         {/* Pagination Controls */}
         {totalEmpPages > 1 && (
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#F2DCE4] text-xs text-[#6E564B]">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#D7CEC9] text-xs text-[#6D5854]">
             <span>
               Menampilkan {(safeEmpPage - 1) * empPageSize + 1}–
               {Math.min(safeEmpPage * empPageSize, filteredEmployeeStats.length)} dari{' '}
@@ -914,18 +914,18 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 type="button"
                 disabled={safeEmpPage <= 1}
                 onClick={() => setEmpPage((p) => Math.max(1, p - 1))}
-                className="p-1.5 rounded-lg bg-[#FFF6F9] border border-[#F2DCE4] text-[#4A352A] disabled:opacity-40 cursor-pointer"
+                className="p-1.5 rounded-lg bg-[#F1ECE9] border border-[#D7CEC9] text-[#4D2F2D] disabled:opacity-40 cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
-              <span className="px-2.5 font-semibold text-[#4A352A]">
+              <span className="px-2.5 font-semibold text-[#4D2F2D]">
                 Hal. {safeEmpPage} / {totalEmpPages}
               </span>
               <button
                 type="button"
                 disabled={safeEmpPage >= totalEmpPages}
                 onClick={() => setEmpPage((p) => Math.min(totalEmpPages, p + 1))}
-                className="p-1.5 rounded-lg bg-[#FFF6F9] border border-[#F2DCE4] text-[#4A352A] disabled:opacity-40 cursor-pointer"
+                className="p-1.5 rounded-lg bg-[#F1ECE9] border border-[#D7CEC9] text-[#4D2F2D] disabled:opacity-40 cursor-pointer"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -935,14 +935,14 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       </section>
 
       {/* Per-Employee Task Details */}
-      <section className="bg-[#FFFFFF] border border-[#F2DCE4] rounded-2xl p-5 sm:p-6 space-y-4">
+      <section className="bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-base font-bold text-[#4A352A] flex items-center gap-2">
-              <ClipboardList className="w-5 h-5 text-[#C73672]" />
+            <h3 className="text-base font-bold text-[#4D2F2D] flex items-center gap-2">
+              <ClipboardList className="w-5 h-5 text-[#A34257]" />
               <span>Rincian Tugas Tiap Karyawan</span>
             </h3>
-            <p className="text-xs text-[#6E564B]">
+            <p className="text-xs text-[#6D5854]">
               Pantau daftar tugas aktif dan progres pengerjaan masing-masing anggota tim.
             </p>
           </div>
@@ -950,7 +950,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             <button
               type="button"
               onClick={() => onOpenAddTask()}
-              className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold bg-[#F07BA6] hover:bg-[#E86D9C] text-[#3B261D] rounded-xl cursor-pointer"
+              className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold bg-[#F2B6C0] hover:bg-[#E89EA9] text-[#3B2321] rounded-xl cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Beri Tugas Baru</span>
@@ -962,7 +962,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
           {paginatedEmployeeStats.map((s) => (
             <div
               key={s.employee.id}
-              className="p-4 rounded-xl bg-[#FFF6F9] border border-[#F2DCE4] space-y-3 flex flex-col justify-between"
+              className="p-4 rounded-xl bg-[#F1ECE9] border border-[#D7CEC9] space-y-3 flex flex-col justify-between"
             >
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
@@ -974,13 +974,13 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     <img
                       src={s.employee.avatarUrl}
                       alt={s.employee.name}
-                      className="w-8 h-8 rounded-full object-cover border border-[#C73672]/60 shrink-0"
+                      className="w-8 h-8 rounded-full object-cover border border-[#A34257]/60 shrink-0"
                     />
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-[#4A352A] group-hover:text-[#C73672] truncate">
+                      <p className="text-xs font-bold text-[#4D2F2D] group-hover:text-[#A34257] truncate">
                         {s.employee.name}
                       </p>
-                      <p className="text-[10px] text-[#6E564B]">
+                      <p className="text-[10px] text-[#6D5854]">
                         {s.doneTasks}/{s.totalTasks} selesai ({s.taskRate}%)
                       </p>
                     </div>
@@ -990,7 +990,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     <button
                       type="button"
                       onClick={() => onOpenAddTask(s.employee.id)}
-                      className="px-2.5 py-1 text-[11px] font-semibold text-[#C73672] bg-[#FFFFFF] border border-[#C73672]/40 rounded-lg cursor-pointer shrink-0"
+                      className="px-2.5 py-1 text-[11px] font-semibold text-[#A34257] bg-[#FAF7F5] border border-[#A34257]/40 rounded-lg cursor-pointer shrink-0"
                     >
                       + Tugas
                     </button>
@@ -998,19 +998,19 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 </div>
 
                 {s.empTasks.length === 0 ? (
-                  <p className="text-[11px] text-[#6E564B] italic">Belum ada tugas.</p>
+                  <p className="text-[11px] text-[#6D5854] italic">Belum ada tugas.</p>
                 ) : (
                   <ul className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
                     {s.empTasks.map((t) => (
                       <li
                         key={t.id}
-                        className="flex items-center justify-between gap-2 text-[11px] bg-[#FFFFFF] px-2.5 py-1.5 rounded-lg"
+                        className="flex items-center justify-between gap-2 text-[11px] bg-[#FAF7F5] px-2.5 py-1.5 rounded-lg"
                       >
                         <span
                           className={`truncate ${
                             t.status === 'selesai'
-                              ? 'line-through text-[#6E564B]'
-                              : 'text-[#4A352A]'
+                              ? 'line-through text-[#6D5854]'
+                              : 'text-[#4D2F2D]'
                           }`}
                         >
                           {t.title}
@@ -1042,17 +1042,17 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
 
       {/* Latest Attendance & Production Feeds */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <section className="bg-[#FFFFFF] border border-[#F2DCE4] rounded-2xl p-5 space-y-3">
+        <section className="bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl p-5 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-[#4A352A] flex items-center gap-2">
-              <Clock className="w-4 h-4 text-[#C73672]" />
+            <h3 className="text-sm font-bold text-[#4D2F2D] flex items-center gap-2">
+              <Clock className="w-4 h-4 text-[#A34257]" />
               <span>Absensi Terbaru (Foto &amp; Lokasi GPS)</span>
             </h3>
             <button
               type="button"
               disabled={attendance.length === 0}
               onClick={() => void exportAttendanceExcel(attendance)}
-              className="flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold text-[#24724B] bg-[#FFF6F9] hover:bg-[#F2DCE4] border border-[#24724B]/40 rounded-lg cursor-pointer disabled:opacity-40 shrink-0"
+              className="flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold text-[#24724B] bg-[#F1ECE9] hover:bg-[#D7CEC9] border border-[#24724B]/40 rounded-lg cursor-pointer disabled:opacity-40 shrink-0"
               title="Ekspor absensi ke Excel"
             >
               <FileSpreadsheet className="w-3.5 h-3.5" />
@@ -1063,22 +1063,22 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             {attendance.slice(0, 8).map((att) => (
               <div
                 key={att.id}
-                className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#FFF6F9] border border-[#F2DCE4]"
+                className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#F1ECE9] border border-[#D7CEC9]"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <img
                     src={att.photoUrl}
                     alt={att.employeeName}
-                    className="w-10 h-10 rounded-full object-cover border border-[#C73672]/60 shrink-0"
+                    className="w-10 h-10 rounded-full object-cover border border-[#A34257]/60 shrink-0"
                   />
                   <div className="min-w-0 text-xs">
-                    <p className="font-bold text-[#4A352A] truncate">
+                    <p className="font-bold text-[#4D2F2D] truncate">
                       {att.employeeName} ·{' '}
                       <span className={att.type === 'masuk' ? 'text-[#24724B]' : 'text-[#9E630B]'}>
                         {att.type === 'masuk' ? 'Masuk' : 'Pulang'}
                       </span>
                     </p>
-                    <p className="text-[11px] text-[#6E564B]">
+                    <p className="text-[11px] text-[#6D5854]">
                       {att.date}{' '}
                       {new Date(att.timestamp).toLocaleTimeString('id-ID', {
                         hour: '2-digit',
@@ -1092,7 +1092,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                   href={`https://www.google.com/maps?q=${att.latitude},${att.longitude}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-xs text-[#C73672] hover:underline flex items-center gap-1 shrink-0"
+                  className="text-xs text-[#A34257] hover:underline flex items-center gap-1 shrink-0"
                 >
                   <span>Peta</span>
                   <ExternalLink className="w-3 h-3" />
@@ -1100,22 +1100,22 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               </div>
             ))}
             {attendance.length === 0 && (
-              <p className="text-xs text-[#6E564B] py-4 text-center">Belum ada absensi.</p>
+              <p className="text-xs text-[#6D5854] py-4 text-center">Belum ada absensi.</p>
             )}
           </div>
         </section>
 
-        <section className="bg-[#FFFFFF] border border-[#F2DCE4] rounded-2xl p-5 space-y-3">
+        <section className="bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl p-5 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-[#4A352A] flex items-center gap-2">
-              <Hammer className="w-4 h-4 text-[#C73672]" />
+            <h3 className="text-sm font-bold text-[#4D2F2D] flex items-center gap-2">
+              <Hammer className="w-4 h-4 text-[#A34257]" />
               <span>Produksi Terbaru</span>
             </h3>
             <button
               type="button"
               disabled={production.length === 0}
               onClick={() => void exportProductionExcel(production)}
-              className="flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold text-[#24724B] bg-[#FFF6F9] hover:bg-[#F2DCE4] border border-[#24724B]/40 rounded-lg cursor-pointer disabled:opacity-40 shrink-0"
+              className="flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold text-[#24724B] bg-[#F1ECE9] hover:bg-[#D7CEC9] border border-[#24724B]/40 rounded-lg cursor-pointer disabled:opacity-40 shrink-0"
               title="Ekspor produksi ke Excel"
             >
               <FileSpreadsheet className="w-3.5 h-3.5" />
@@ -1126,24 +1126,24 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             {production.slice(0, 8).map((prod) => (
               <div
                 key={prod.id}
-                className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#FFF6F9] border border-[#F2DCE4] text-xs"
+                className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#F1ECE9] border border-[#D7CEC9] text-xs"
               >
                 <div className="min-w-0">
-                  <p className="font-bold text-[#4A352A] truncate">
+                  <p className="font-bold text-[#4D2F2D] truncate">
                     {prod.employeeName} — {prod.productName}
                   </p>
-                  <p className="text-[11px] text-[#6E564B]">
+                  <p className="text-[11px] text-[#6D5854]">
                     {prod.date} · {prod.qty} pcs · Kategori {prod.category}
                   </p>
                 </div>
                 <div className="text-right shrink-0">
-                  <p className="font-bold text-[#C73672]">{formatRupiah(prod.totalJasa)}</p>
+                  <p className="font-bold text-[#A34257]">{formatRupiah(prod.totalJasa)}</p>
                   <p className="text-[11px] text-[#24724B]">{formatRupiah(prod.totalNilai)}</p>
                 </div>
               </div>
             ))}
             {production.length === 0 && (
-              <p className="text-xs text-[#6E564B] py-4 text-center">Belum ada produksi.</p>
+              <p className="text-xs text-[#6D5854] py-4 text-center">Belum ada produksi.</p>
             )}
           </div>
         </section>

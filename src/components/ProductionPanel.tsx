@@ -552,25 +552,25 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
           <section className="lg:col-span-5 space-y-5">
             <form
               onSubmit={(e) => void handleRecordProduction(e)}
-              className="bg-[#FFFFFF] border border-[#F2DCE4] rounded-2xl p-5 sm:p-6 space-y-4"
+              className="bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl p-5 sm:p-6 space-y-4"
             >
               <div>
-                <h2 className="text-lg font-bold text-[#4A352A] flex items-center gap-2">
-                  <Hammer className="w-5 h-5 text-[#C73672]" />
+                <h2 className="text-lg font-bold text-[#4D2F2D] flex items-center gap-2">
+                  <Hammer className="w-5 h-5 text-[#A34257]" />
                   <span>Input Hasil Produksi Harian</span>
                 </h2>
-                <p className="text-xs text-[#6E564B]">
+                <p className="text-xs text-[#6D5854]">
                   Biaya jasa dan nilai produksi dihitung otomatis dari master produk.
                 </p>
               </div>
 
               {isManager && (
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-[#4A352A]">
+                  <label className="block text-xs font-medium text-[#4D2F2D]">
                     1. Pilih Nama Karyawan
                   </label>
                   <div className="relative">
-                    <Search className="w-3.5 h-3.5 text-[#6E564B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Search className="w-3.5 h-3.5 text-[#6D5854] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="text"
                       value={empSearch}
@@ -583,13 +583,13 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                         if (match) setSelectedEmpId(match.id);
                       }}
                       placeholder="Cari nama atau kelompok karyawan..."
-                      className="w-full pl-8 pr-3 py-2 text-xs bg-[#FFF6F9] border border-[#F2DCE4] focus:border-[#C73672] rounded-xl text-[#4A352A] outline-none"
+                      className="w-full pl-8 pr-3 py-2 text-xs bg-[#F1ECE9] border border-[#D7CEC9] focus:border-[#A34257] rounded-xl text-[#4D2F2D] outline-none"
                     />
                   </div>
                   <select
                     value={selectedEmpId}
                     onChange={(e) => setSelectedEmpId(e.target.value)}
-                    className="w-full px-3 py-2.5 text-xs bg-[#FFF6F9] border border-[#F2DCE4] focus:border-[#C73672] rounded-xl text-[#4A352A] outline-none"
+                    className="w-full px-3 py-2.5 text-xs bg-[#F1ECE9] border border-[#D7CEC9] focus:border-[#A34257] rounded-xl text-[#4D2F2D] outline-none"
                     required
                   >
                     {filteredSelectableEmployees.map((emp) => (
@@ -602,7 +602,7 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
               )}
 
               <div>
-                <label className="block text-xs font-medium text-[#4A352A] mb-1">
+                <label className="block text-xs font-medium text-[#4D2F2D] mb-1">
                   2. Pilih Bros / Produk yang Dibuat
                 </label>
                 <select
@@ -611,7 +611,7 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                     setSelectedProductId(e.target.value);
                     setIsCustomRate(false);
                   }}
-                  className="w-full px-3 py-2.5 text-xs bg-[#FFF6F9] border border-[#F2DCE4] focus:border-[#C73672] rounded-xl text-[#4A352A] outline-none"
+                  className="w-full px-3 py-2.5 text-xs bg-[#F1ECE9] border border-[#D7CEC9] focus:border-[#A34257] rounded-xl text-[#4D2F2D] outline-none"
                 >
                   {products.map((prod) => (
                     <option key={prod.id} value={prod.id}>
@@ -624,7 +624,7 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-[#4A352A] mb-1">
+                  <label className="block text-xs font-medium text-[#4D2F2D] mb-1">
                     3. Jumlah Dibuat (Pcs)
                   </label>
                   <input
@@ -636,35 +636,35 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                       setQty(e.target.value);
                       setIsCustomRate(false);
                     }}
-                    className="w-full px-3 py-2.5 text-sm font-bold bg-[#FFF6F9] border border-[#F2DCE4] focus:border-[#C73672] rounded-xl text-[#4A352A] outline-none"
+                    className="w-full px-3 py-2.5 text-sm font-bold bg-[#F1ECE9] border border-[#D7CEC9] focus:border-[#A34257] rounded-xl text-[#4D2F2D] outline-none"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[#4A352A] mb-1">
+                  <label className="block text-xs font-medium text-[#4D2F2D] mb-1">
                     Tanggal Produksi
                   </label>
                   <input
                     type="date"
                     value={workDate}
                     onChange={(e) => setWorkDate(e.target.value)}
-                    className="w-full px-3 py-2.5 text-xs bg-[#FFF6F9] border border-[#F2DCE4] rounded-xl text-[#4A352A]"
+                    className="w-full px-3 py-2.5 text-xs bg-[#F1ECE9] border border-[#D7CEC9] rounded-xl text-[#4D2F2D]"
                     required
                   />
                 </div>
               </div>
 
               {/* Auto-calculated & Editable Total Harga Jasa + Total Nilai Produksi */}
-              <div className="p-3.5 rounded-xl bg-[#FFF6F9] border border-[#C73672]/35 space-y-3">
+              <div className="p-3.5 rounded-xl bg-[#F1ECE9] border border-[#A34257]/35 space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-semibold text-[#C73672]">
+                  <span className="text-[11px] font-semibold text-[#A34257]">
                     4. Total Harga Jasa &amp; Nilai Produksi (Rp)
                   </span>
                   {isCustomRate && (
                     <button
                       type="button"
                       onClick={() => setIsCustomRate(false)}
-                      className="text-[10px] font-semibold text-[#C73672] hover:underline cursor-pointer"
+                      className="text-[10px] font-semibold text-[#A34257] hover:underline cursor-pointer"
                     >
                       Hitung Otomatis dari Master
                     </button>
@@ -672,7 +672,7 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] text-[#6E564B] mb-1">
+                    <label className="block text-[11px] text-[#6D5854] mb-1">
                       Total Harga Jasa Membuatnya (Rp)
                     </label>
                     <input
@@ -683,10 +683,10 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                         setIsCustomRate(true);
                         setTotalJasaInput(e.target.value);
                       }}
-                      className="w-full px-3 py-2 text-sm font-bold bg-[#FFFFFF] border border-[#F2DCE4] focus:border-[#C73672] rounded-lg text-[#C73672] outline-none"
+                      className="w-full px-3 py-2 text-sm font-bold bg-[#FAF7F5] border border-[#D7CEC9] focus:border-[#A34257] rounded-lg text-[#A34257] outline-none"
                       required
                     />
-                    <p className="text-[10px] text-[#6E564B] mt-1">
+                    <p className="text-[10px] text-[#6D5854] mt-1">
                       Preview: {formatRupiah(effectiveTotalJasa)} ({parsedQty} pcs ×{' '}
                       {formatRupiah(
                         parsedQty > 0 ? Math.round(effectiveTotalJasa / parsedQty) : 0
@@ -695,7 +695,7 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                     </p>
                   </div>
                   <div>
-                    <label className="block text-[11px] text-[#6E564B] mb-1">
+                    <label className="block text-[11px] text-[#6D5854] mb-1">
                       Total Produksi Senilai (Rp)
                     </label>
                     <input
@@ -706,10 +706,10 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                         setIsCustomRate(true);
                         setTotalNilaiInput(e.target.value);
                       }}
-                      className="w-full px-3 py-2 text-sm font-bold bg-[#FFFFFF] border border-[#F2DCE4] focus:border-[#24724B] rounded-lg text-[#24724B] outline-none"
+                      className="w-full px-3 py-2 text-sm font-bold bg-[#FAF7F5] border border-[#D7CEC9] focus:border-[#24724B] rounded-lg text-[#24724B] outline-none"
                       required
                     />
-                    <p className="text-[10px] text-[#6E564B] mt-1">
+                    <p className="text-[10px] text-[#6D5854] mt-1">
                       Preview: {formatRupiah(effectiveTotalNilai)} ({parsedQty} pcs ×{' '}
                       {formatRupiah(
                         parsedQty > 0 ? Math.round(effectiveTotalNilai / parsedQty) : 0
@@ -721,12 +721,12 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs text-[#6E564B] mb-1">
+                <label className="block text-xs text-[#6D5854] mb-1">
                   Foto Bukti Hasil Kerja (Opsional, Kompres Otomatis)
                 </label>
                 <div className="flex items-center gap-3">
-                  <label className="flex items-center gap-2 px-3.5 py-2.5 text-xs font-medium bg-[#FFF6F9] border border-[#F2DCE4] hover:border-[#C73672]/50 rounded-xl text-[#4A352A] cursor-pointer">
-                    <Camera className="w-4 h-4 text-[#C73672]" />
+                  <label className="flex items-center gap-2 px-3.5 py-2.5 text-xs font-medium bg-[#F1ECE9] border border-[#D7CEC9] hover:border-[#A34257]/50 rounded-xl text-[#4D2F2D] cursor-pointer">
+                    <Camera className="w-4 h-4 text-[#A34257]" />
                     <span>{proofPhotoDataUrl ? 'Ganti Foto Bukti' : 'Pilih / Ambil Foto'}</span>
                     <input
                       type="file"
@@ -739,20 +739,20 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                     <img
                       src={proofPhotoDataUrl}
                       alt="Bukti hasil kerja"
-                      className="w-12 h-12 rounded-lg object-cover border border-[#C73672]"
+                      className="w-12 h-12 rounded-lg object-cover border border-[#A34257]"
                     />
                   )}
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs text-[#6E564B] mb-1">Catatan (Opsional)</label>
+                <label className="block text-xs text-[#6D5854] mb-1">Catatan (Opsional)</label>
                 <input
                   type="text"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Misal: Batch pagi siap kemas..."
-                  className="w-full px-3 py-2 text-xs bg-[#FFF6F9] border border-[#F2DCE4] rounded-xl text-[#4A352A]"
+                  className="w-full px-3 py-2 text-xs bg-[#F1ECE9] border border-[#D7CEC9] rounded-xl text-[#4D2F2D]"
                 />
               </div>
 
@@ -771,7 +771,7 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
               <button
                 type="submit"
                 disabled={saving}
-                className="w-full py-3.5 px-4 text-sm font-bold bg-[#F07BA6] hover:bg-[#E86D9C] text-[#3B261D] rounded-xl flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                className="w-full py-3.5 px-4 text-sm font-bold bg-[#F2B6C0] hover:bg-[#E89EA9] text-[#3B2321] rounded-xl flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 <span>{saving ? 'Menyimpan...' : 'Simpan Hasil Produksi'}</span>
@@ -780,16 +780,16 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
 
             {/* Direct Excel / CSV Importer Card */}
             {isManager && (
-              <div className="bg-[#FFFFFF] border border-[#24724B]/35 rounded-2xl p-5 space-y-3">
+              <div className="bg-[#FAF7F5] border border-[#24724B]/35 rounded-2xl p-5 space-y-3">
                 <div className="flex items-start gap-3">
                   <div className="w-10 h-10 rounded-xl bg-[#24724B]/10 border border-[#24724B]/30 flex items-center justify-center text-[#24724B] shrink-0">
                     <FileSpreadsheet className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-bold text-[#4A352A]">
+                    <h3 className="text-sm font-bold text-[#4D2F2D]">
                       Impor Cepat Excel / CSV (Karyawan, Bros, Jasa &amp; Nilai)
                     </h3>
-                    <p className="text-xs text-[#6E564B]">
+                    <p className="text-xs text-[#6D5854]">
                       Masukkan sekaligus nama karyawan, bros &amp; varian, jumlah pcs, harga jasa, dan nilai produk tanpa input satu per satu. Nama atau varian baru otomatis tersimpan.
                     </p>
                   </div>
@@ -807,16 +807,16 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => void downloadProductionTemplateExcel()}
-                    className="py-2.5 px-3 text-xs font-semibold bg-[#FFF6F9] hover:bg-[#F2DCE4] text-[#4A352A] border border-[#F2DCE4] rounded-xl flex items-center justify-center gap-2 cursor-pointer"
+                    className="py-2.5 px-3 text-xs font-semibold bg-[#F1ECE9] hover:bg-[#D7CEC9] text-[#4D2F2D] border border-[#D7CEC9] rounded-xl flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    <Download className="w-4 h-4 text-[#C73672]" />
+                    <Download className="w-4 h-4 text-[#A34257]" />
                     <span>Unduh Template Excel</span>
                   </button>
                   <button
                     type="button"
                     disabled={excelProcessing}
                     onClick={() => excelFileRef.current?.click()}
-                    className="py-2.5 px-3 text-xs font-bold bg-[#B5DEC8] hover:bg-[#9FD2B6] text-[#4A352A] rounded-xl flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                    className="py-2.5 px-3 text-xs font-bold bg-[#C4D6CC] hover:bg-[#9DBBAE] text-[#4D2F2D] rounded-xl flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                   >
                     {excelProcessing ? (
                       <RefreshCw className="w-4 h-4 animate-spin" />
@@ -830,16 +830,16 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
             )}
 
             {/* AI Production Document Importer Card */}
-            <div className="bg-[#FFFFFF] border border-[#C73672]/35 rounded-2xl p-5 space-y-3">
+            <div className="bg-[#FAF7F5] border border-[#A34257]/35 rounded-2xl p-5 space-y-3">
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#F07BA6]/30 border border-[#C73672]/30 flex items-center justify-center text-[#C73672] shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#F2B6C0]/30 border border-[#A34257]/30 flex items-center justify-center text-[#A34257] shrink-0">
                   <Sparkles className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-[#4A352A]">
+                  <h3 className="text-sm font-bold text-[#4D2F2D]">
                     Impor Rekap Excel / CSV / PDF / Scan dengan AI
                   </h3>
-                  <p className="text-xs text-[#6E564B]">
+                  <p className="text-xs text-[#6D5854]">
                     AI membaca file rekap (termasuk PDF hasil scan & dokumen panjang per bagian), mengelompokkan kategori Bros/Cincin/Gelang/Kalung, dan mencocokkan produk master.
                   </p>
                 </div>
@@ -857,7 +857,7 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                 type="button"
                 disabled={aiProcessing}
                 onClick={() => aiFileRef.current?.click()}
-                className="w-full py-3 px-4 text-xs font-bold bg-[#FFF6F9] hover:bg-[#F2DCE4] text-[#C73672] border border-[#C73672]/50 rounded-xl flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                className="w-full py-3 px-4 text-xs font-bold bg-[#F1ECE9] hover:bg-[#D7CEC9] text-[#A34257] border border-[#A34257]/50 rounded-xl flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 {aiProcessing ? (
                   <RefreshCw className="w-4 h-4 animate-spin" />
@@ -878,15 +878,15 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
         <section
           className={`${
             canInput ? 'lg:col-span-7' : 'lg:col-span-12'
-          } bg-[#FFFFFF] border border-[#F2DCE4] rounded-2xl p-5 space-y-4`}
+          } bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl p-5 space-y-4`}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-base font-bold text-[#4A352A] flex items-center gap-2">
-                <Layers className="w-4 h-4 text-[#C73672]" />
+              <h3 className="text-base font-bold text-[#4D2F2D] flex items-center gap-2">
+                <Layers className="w-4 h-4 text-[#A34257]" />
                 <span>Daftar Hasil Produksi ({production.length})</span>
               </h3>
-              <p className="text-xs text-[#6E564B]">
+              <p className="text-xs text-[#6D5854]">
                 Terhubung dengan catatan absensi harian dan otomatis menghitung jasa & nilai.
               </p>
             </div>
@@ -894,7 +894,7 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
               type="button"
               disabled={production.length === 0}
               onClick={() => void exportProductionExcel(production)}
-              className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#24724B] bg-[#FFF6F9] hover:bg-[#F2DCE4] border border-[#24724B]/40 rounded-xl cursor-pointer disabled:opacity-40 shrink-0"
+              className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#24724B] bg-[#F1ECE9] hover:bg-[#D7CEC9] border border-[#24724B]/40 rounded-xl cursor-pointer disabled:opacity-40 shrink-0"
               title="Ekspor daftar hasil produksi ke file Excel"
             >
               <FileSpreadsheet className="w-3.5 h-3.5" />
@@ -905,7 +905,7 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[740px] text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-[#F2DCE4] text-[#6E564B]">
+                <tr className="border-b border-[#D7CEC9] text-[#6D5854]">
                   <th className="py-2.5 px-3">Tanggal</th>
                   <th className="py-2.5 px-3">Karyawan</th>
                   <th className="py-2.5 px-3">Produk</th>
@@ -916,35 +916,35 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                   <th className="py-2.5 px-3">Bukti</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F2DCE4]">
+              <tbody className="divide-y divide-[#D7CEC9]">
                 {paginatedProduction.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="py-8 text-center text-[#6E564B]">
+                    <td colSpan={8} className="py-8 text-center text-[#6D5854]">
                       Belum ada hasil produksi pada periode ini.
                     </td>
                   </tr>
                 ) : (
                   paginatedProduction.map((rec) => (
-                    <tr key={rec.id} className="hover:bg-[#FFF6F9]/60">
-                      <td className="py-2.5 px-3 text-[#4A352A]">{rec.date}</td>
-                      <td className="py-2.5 px-3 font-semibold text-[#4A352A]">
+                    <tr key={rec.id} className="hover:bg-[#F1ECE9]/60">
+                      <td className="py-2.5 px-3 text-[#4D2F2D]">{rec.date}</td>
+                      <td className="py-2.5 px-3 font-semibold text-[#4D2F2D]">
                         {rec.employeeName}
                       </td>
-                      <td className="py-2.5 px-3 text-[#4A352A]">
+                      <td className="py-2.5 px-3 text-[#4D2F2D]">
                         <p>{rec.productName}</p>
                         {rec.notes && (
-                          <p className="text-[10px] text-[#6E564B] truncate max-w-[180px]">
+                          <p className="text-[10px] text-[#6D5854] truncate max-w-[180px]">
                             {rec.notes}
                           </p>
                         )}
                       </td>
                       <td className="py-2.5 px-3">
-                        <span className="px-2 py-0.5 rounded-md bg-[#FFF6F9] border border-[#F2DCE4] text-[11px] text-[#C73672]">
+                        <span className="px-2 py-0.5 rounded-md bg-[#F1ECE9] border border-[#D7CEC9] text-[11px] text-[#A34257]">
                           {rec.category}
                         </span>
                       </td>
-                      <td className="py-2.5 px-3 font-bold text-[#4A352A]">{rec.qty} pcs</td>
-                      <td className="py-2.5 px-3 font-semibold text-[#C73672]">
+                      <td className="py-2.5 px-3 font-bold text-[#4D2F2D]">{rec.qty} pcs</td>
+                      <td className="py-2.5 px-3 font-semibold text-[#A34257]">
                         {formatRupiah(rec.totalJasa)}
                       </td>
                       <td className="py-2.5 px-3 font-semibold text-[#24724B]">
@@ -955,13 +955,13 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                           <button
                             type="button"
                             onClick={() => setInspectRecord(rec)}
-                            className="inline-flex items-center gap-1 text-[#C73672] hover:underline cursor-pointer"
+                            className="inline-flex items-center gap-1 text-[#A34257] hover:underline cursor-pointer"
                           >
                             <ImageIcon className="w-3.5 h-3.5" />
                             <span>Foto</span>
                           </button>
                         ) : (
-                          <span className="text-[#6E564B]">-</span>
+                          <span className="text-[#6D5854]">-</span>
                         )}
                       </td>
                     </tr>
@@ -972,7 +972,7 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
           </div>
 
           {totalPages > 1 && (
-            <div className="flex items-center justify-between pt-2 text-xs text-[#6E564B]">
+            <div className="flex items-center justify-between pt-2 text-xs text-[#6D5854]">
               <span>
                 Halaman {page} dari {totalPages}
               </span>
@@ -981,7 +981,7 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                   type="button"
                   disabled={page === 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="p-2 rounded-lg bg-[#FFF6F9] border border-[#F2DCE4] disabled:opacity-40 cursor-pointer"
+                  className="p-2 rounded-lg bg-[#F1ECE9] border border-[#D7CEC9] disabled:opacity-40 cursor-pointer"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
@@ -989,7 +989,7 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                   type="button"
                   disabled={page === totalPages}
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="p-2 rounded-lg bg-[#FFF6F9] border border-[#F2DCE4] disabled:opacity-40 cursor-pointer"
+                  className="p-2 rounded-lg bg-[#F1ECE9] border border-[#D7CEC9] disabled:opacity-40 cursor-pointer"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -1001,31 +1001,31 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
 
       {/* Direct Excel Import Preview & Confirmation Modal */}
       {showExcelPreview && (
-        <div className="fixed inset-0 z-50 bg-[#3B2A22]/55 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-[#FFFFFF] border border-[#F2DCE4] rounded-2xl w-full max-w-6xl max-h-[90vh] flex flex-col overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-[#F2DCE4]">
+        <div className="fixed inset-0 z-50 bg-[#3B2321]/55 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl w-full max-w-6xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-[#D7CEC9]">
               <div>
-                <h3 className="text-base font-bold text-[#4A352A] flex items-center gap-2">
+                <h3 className="text-base font-bold text-[#4D2F2D] flex items-center gap-2">
                   <FileSpreadsheet className="w-4 h-4 text-[#24724B]" />
                   <span>Pratinjau Impor Excel Produksi ({excelRows.length} Baris)</span>
                 </h3>
-                <p className="text-xs text-[#6E564B]">
+                <p className="text-xs text-[#6D5854]">
                   Periksa atau sesuaikan nama karyawan, bros &amp; varian, jumlah pcs, harga jasa, dan nilai produk sebelum disimpan. Baris berlabel Baru akan otomatis ditambahkan ke data karyawan/master produk.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowExcelPreview(false)}
-                className="p-1.5 text-[#6E564B] hover:text-[#4A352A] rounded-lg cursor-pointer"
+                className="p-1.5 text-[#6D5854] hover:text-[#4D2F2D] rounded-lg cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="p-5 overflow-y-auto">
-              <div className="overflow-x-auto border border-[#F2DCE4] rounded-xl">
+              <div className="overflow-x-auto border border-[#D7CEC9] rounded-xl">
                 <table className="w-full min-w-[980px] text-left border-collapse text-xs">
-                  <thead className="bg-[#FFF6F9] text-[#6E564B]">
+                  <thead className="bg-[#F1ECE9] text-[#6D5854]">
                     <tr>
                       <th className="py-2.5 px-3">Tanggal</th>
                       <th className="py-2.5 px-3">Nama Karyawan &amp; Kelompok</th>
@@ -1037,9 +1037,9 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                       <th className="py-2.5 px-3">Hapus</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#F2DCE4]">
+                  <tbody className="divide-y divide-[#D7CEC9]">
                     {excelRows.map((r) => (
-                      <tr key={r.rowId} className="hover:bg-[#FFF6F9]/40">
+                      <tr key={r.rowId} className="hover:bg-[#F1ECE9]/40">
                         <td className="py-2 px-3">
                           <input
                             type="date"
@@ -1047,7 +1047,7 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                             onChange={(e) =>
                               handleUpdateExcelRow(r.rowId, { date: e.target.value })
                             }
-                            className="px-2 py-1 bg-[#FFF6F9] border border-[#F2DCE4] rounded-lg text-[#4A352A]"
+                            className="px-2 py-1 bg-[#F1ECE9] border border-[#D7CEC9] rounded-lg text-[#4D2F2D]"
                           />
                         </td>
                         <td className="py-2 px-3 space-y-1">
@@ -1065,13 +1065,13 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                                   matchedEmployeeId: match?.id,
                                 });
                               }}
-                              className="w-36 px-2 py-1 bg-[#FFF6F9] border border-[#F2DCE4] rounded-lg text-[#4A352A]"
+                              className="w-36 px-2 py-1 bg-[#F1ECE9] border border-[#D7CEC9] rounded-lg text-[#4D2F2D]"
                             />
                             <span
                               className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
                                 r.matchedEmployeeId
                                   ? 'bg-[#24724B]/15 text-[#24724B]'
-                                  : 'bg-[#F07BA6]/30 text-[#C73672]'
+                                  : 'bg-[#F2B6C0]/30 text-[#A34257]'
                               }`}
                             >
                               {r.matchedEmployeeId ? 'Cocok' : 'Baru'}
@@ -1084,7 +1084,7 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                               handleUpdateExcelRow(r.rowId, { department: e.target.value })
                             }
                             placeholder="Kelompok..."
-                            className="w-36 px-2 py-0.5 text-[11px] bg-[#FFF6F9] border border-[#F2DCE4] rounded text-[#6E564B]"
+                            className="w-36 px-2 py-0.5 text-[11px] bg-[#F1ECE9] border border-[#D7CEC9] rounded text-[#6D5854]"
                           />
                         </td>
                         <td className="py-2 px-3 space-y-1">
@@ -1102,13 +1102,13 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                                   matchedProductId: match?.id,
                                 });
                               }}
-                              className="w-44 px-2 py-1 bg-[#FFF6F9] border border-[#F2DCE4] rounded-lg text-[#4A352A]"
+                              className="w-44 px-2 py-1 bg-[#F1ECE9] border border-[#D7CEC9] rounded-lg text-[#4D2F2D]"
                             />
                             <span
                               className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
                                 r.matchedProductId
                                   ? 'bg-[#24724B]/15 text-[#24724B]'
-                                  : 'bg-[#F07BA6]/30 text-[#C73672]'
+                                  : 'bg-[#F2B6C0]/30 text-[#A34257]'
                               }`}
                             >
                               {r.matchedProductId ? 'Master' : 'Varian Baru'}
@@ -1121,7 +1121,7 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                                 matchedProductId: e.target.value || undefined,
                               })
                             }
-                            className="w-44 px-2 py-0.5 text-[11px] bg-[#FFF6F9] border border-[#F2DCE4] rounded text-[#6E564B]"
+                            className="w-44 px-2 py-0.5 text-[11px] bg-[#F1ECE9] border border-[#D7CEC9] rounded text-[#6D5854]"
                           >
                             <option value="">-- Simpan sbg Varian Baru --</option>
                             {products.map((p) => (
@@ -1139,7 +1139,7 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                                 category: e.target.value as ProductCategory,
                               })
                             }
-                            className="px-2 py-1 bg-[#FFF6F9] border border-[#F2DCE4] rounded-lg text-[#4A352A]"
+                            className="px-2 py-1 bg-[#F1ECE9] border border-[#D7CEC9] rounded-lg text-[#4D2F2D]"
                           >
                             {CATEGORIES.map((cat) => (
                               <option key={cat} value={cat}>
@@ -1158,7 +1158,7 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                                 qty: Number(e.target.value) || 1,
                               })
                             }
-                            className="w-16 px-2 py-1 bg-[#FFF6F9] border border-[#F2DCE4] rounded-lg text-[#4A352A] font-bold"
+                            className="w-16 px-2 py-1 bg-[#F1ECE9] border border-[#D7CEC9] rounded-lg text-[#4D2F2D] font-bold"
                           />
                         </td>
                         <td className="py-2 px-3">
@@ -1171,9 +1171,9 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                                 resolvedTotalJasa: Math.max(0, Math.round(Number(e.target.value) || 0)),
                               })
                             }
-                            className="w-28 px-2 py-1 bg-[#FFF6F9] border border-[#F2DCE4] rounded-lg text-[#C73672] font-semibold"
+                            className="w-28 px-2 py-1 bg-[#F1ECE9] border border-[#D7CEC9] rounded-lg text-[#A34257] font-semibold"
                           />
-                          <p className="text-[10px] text-[#6E564B] mt-0.5">
+                          <p className="text-[10px] text-[#6D5854] mt-0.5">
                             {formatRupiah(r.resolvedTotalJasa)}
                           </p>
                         </td>
@@ -1187,9 +1187,9 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                                 resolvedTotalNilai: Math.max(0, Math.round(Number(e.target.value) || 0)),
                               })
                             }
-                            className="w-28 px-2 py-1 bg-[#FFF6F9] border border-[#F2DCE4] rounded-lg text-[#24724B] font-semibold"
+                            className="w-28 px-2 py-1 bg-[#F1ECE9] border border-[#D7CEC9] rounded-lg text-[#24724B] font-semibold"
                           />
-                          <p className="text-[10px] text-[#6E564B] mt-0.5">
+                          <p className="text-[10px] text-[#6D5854] mt-0.5">
                             {formatRupiah(r.resolvedTotalNilai)}
                           </p>
                         </td>
@@ -1197,7 +1197,7 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                           <button
                             type="button"
                             onClick={() => handleRemoveExcelRow(r.rowId)}
-                            className="p-1.5 text-[#6E564B] hover:text-[#B83B44] cursor-pointer"
+                            className="p-1.5 text-[#6D5854] hover:text-[#B83B44] cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -1209,17 +1209,17 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-t border-[#F2DCE4] bg-[#FFF6F9]">
-              <div className="text-xs text-[#6E564B] space-x-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-t border-[#D7CEC9] bg-[#F1ECE9]">
+              <div className="text-xs text-[#6D5854] space-x-3">
                 <span>
                   Total:{' '}
-                  <strong className="text-[#4A352A]">
+                  <strong className="text-[#4D2F2D]">
                     {excelRows.length} baris ({excelRows.reduce((s, r) => s + r.qty, 0)} pcs)
                   </strong>
                 </span>
                 <span>
                   Jasa:{' '}
-                  <strong className="text-[#C73672]">
+                  <strong className="text-[#A34257]">
                     {formatRupiah(excelRows.reduce((s, r) => s + r.resolvedTotalJasa, 0))}
                   </strong>
                 </span>
@@ -1234,7 +1234,7 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowExcelPreview(false)}
-                  className="px-4 py-2 text-xs text-[#6E564B] bg-[#FFFFFF] border border-[#F2DCE4] rounded-xl cursor-pointer"
+                  className="px-4 py-2 text-xs text-[#6D5854] bg-[#FAF7F5] border border-[#D7CEC9] rounded-xl cursor-pointer"
                 >
                   Batal
                 </button>
@@ -1242,7 +1242,7 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                   type="button"
                   disabled={savingExcelRows || excelRows.length === 0}
                   onClick={() => void handleConfirmSaveExcelRows()}
-                  className="px-5 py-2 text-xs font-bold bg-[#B5DEC8] hover:bg-[#9FD2B6] text-[#4A352A] rounded-xl cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2 text-xs font-bold bg-[#C4D6CC] hover:bg-[#9DBBAE] text-[#4D2F2D] rounded-xl cursor-pointer disabled:opacity-50"
                 >
                   {savingExcelRows ? 'Menyimpan...' : 'Konfirmasi & Simpan Semua'}
                 </button>
@@ -1254,22 +1254,22 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
 
       {/* AI Classification Preview & Confirmation Modal */}
       {showAiPreview && (
-        <div className="fixed inset-0 z-50 bg-[#3B2A22]/55 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-[#FFFFFF] border border-[#F2DCE4] rounded-2xl w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-[#F2DCE4]">
+        <div className="fixed inset-0 z-50 bg-[#3B2321]/55 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-[#D7CEC9]">
               <div>
-                <h3 className="text-base font-bold text-[#4A352A] flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-[#C73672]" />
+                <h3 className="text-base font-bold text-[#4D2F2D] flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-[#A34257]" />
                   <span>Pratinjau Klasifikasi Produksi AI ({aiRows.length} Baris)</span>
                 </h3>
-                <p className="text-xs text-[#6E564B]">
+                <p className="text-xs text-[#6D5854]">
                   Dikelompokkan per jenis aksesoris. Periksa status Cocok/Belum Cocok sebelum menyimpan ke database.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowAiPreview(false)}
-                className="p-1.5 text-[#6E564B] hover:text-[#4A352A] rounded-lg cursor-pointer"
+                className="p-1.5 text-[#6D5854] hover:text-[#4D2F2D] rounded-lg cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1279,13 +1279,13 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
               {groupedAiRows.map(([cat, rows]) => (
                 <div key={cat} className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <h4 className="text-sm font-bold text-[#C73672]">
+                    <h4 className="text-sm font-bold text-[#A34257]">
                       Kategori: {cat} ({rows.length} baris)
                     </h4>
                   </div>
-                  <div className="overflow-x-auto border border-[#F2DCE4] rounded-xl">
+                  <div className="overflow-x-auto border border-[#D7CEC9] rounded-xl">
                     <table className="w-full min-w-[820px] text-left border-collapse text-xs">
-                      <thead className="bg-[#FFF6F9] text-[#6E564B]">
+                      <thead className="bg-[#F1ECE9] text-[#6D5854]">
                         <tr>
                           <th className="py-2 px-3">Tanggal</th>
                           <th className="py-2 px-3">Karyawan</th>
@@ -1297,7 +1297,7 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                           <th className="py-2 px-3">Hapus</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#F2DCE4]">
+                      <tbody className="divide-y divide-[#D7CEC9]">
                         {rows.map((r) => (
                           <tr key={r.rowId}>
                             <td className="py-2 px-3">
@@ -1307,7 +1307,7 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                                 onChange={(e) =>
                                   handleUpdateAiRow(r.rowId, { date: e.target.value })
                                 }
-                                className="px-2 py-1 bg-[#FFF6F9] border border-[#F2DCE4] rounded-lg text-[#4A352A]"
+                                className="px-2 py-1 bg-[#F1ECE9] border border-[#D7CEC9] rounded-lg text-[#4D2F2D]"
                               />
                             </td>
                             <td className="py-2 px-3">
@@ -1318,7 +1318,7 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                                     matchedEmployeeId: e.target.value || undefined,
                                   })
                                 }
-                                className="px-2 py-1 bg-[#FFF6F9] border border-[#F2DCE4] rounded-lg text-[#4A352A] max-w-[140px]"
+                                className="px-2 py-1 bg-[#F1ECE9] border border-[#D7CEC9] rounded-lg text-[#4D2F2D] max-w-[140px]"
                               >
                                 <option value="">{r.employeeNameRaw} (Otomatis)</option>
                                 {activeEmployees.map((emp) => (
@@ -1328,7 +1328,7 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                                 ))}
                               </select>
                             </td>
-                            <td className="py-2 px-3 text-[#6E564B]">{r.productNameRaw}</td>
+                            <td className="py-2 px-3 text-[#6D5854]">{r.productNameRaw}</td>
                             <td className="py-2 px-3">
                               <select
                                 value={r.matchedProductId || ''}
@@ -1337,7 +1337,7 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                                     matchedProductId: e.target.value || undefined,
                                   })
                                 }
-                                className="px-2 py-1 bg-[#FFF6F9] border border-[#F2DCE4] rounded-lg text-[#4A352A] max-w-[190px]"
+                                className="px-2 py-1 bg-[#F1ECE9] border border-[#D7CEC9] rounded-lg text-[#4D2F2D] max-w-[190px]"
                               >
                                 <option value="">-- Pilih Produk Master --</option>
                                 {products.map((p) => (
@@ -1355,7 +1355,7 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                                 onChange={(e) =>
                                   handleUpdateAiRow(r.rowId, { qty: Number(e.target.value) || 1 })
                                 }
-                                className="w-16 px-2 py-1 bg-[#FFF6F9] border border-[#F2DCE4] rounded-lg text-[#4A352A]"
+                                className="w-16 px-2 py-1 bg-[#F1ECE9] border border-[#D7CEC9] rounded-lg text-[#4D2F2D]"
                               />
                             </td>
                             <td className="py-2 px-3">
@@ -1370,7 +1370,7 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                               </span>
                             </td>
                             <td className="py-2 px-3">
-                              <p className="text-[#C73672] font-semibold">
+                              <p className="text-[#A34257] font-semibold">
                                 {formatRupiah(r.totalJasa)}
                               </p>
                               <p className="text-[10px] text-[#24724B]">
@@ -1381,7 +1381,7 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleRemoveAiRow(r.rowId)}
-                                className="p-1.5 text-[#6E564B] hover:text-[#B83B44] cursor-pointer"
+                                className="p-1.5 text-[#6D5854] hover:text-[#B83B44] cursor-pointer"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -1395,8 +1395,8 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-t border-[#F2DCE4] bg-[#FFF6F9]">
-              <p className="text-xs text-[#6E564B]">
+            <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-t border-[#D7CEC9] bg-[#F1ECE9]">
+              <p className="text-xs text-[#6D5854]">
                 Siap disimpan:{' '}
                 <strong className="text-[#24724B]">
                   {aiRows.filter((r) => r.matchStatus === 'cocok').length} baris cocok
@@ -1407,7 +1407,7 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowAiPreview(false)}
-                  className="px-4 py-2 text-xs text-[#6E564B] bg-[#FFFFFF] border border-[#F2DCE4] rounded-xl cursor-pointer"
+                  className="px-4 py-2 text-xs text-[#6D5854] bg-[#FAF7F5] border border-[#D7CEC9] rounded-xl cursor-pointer"
                 >
                   Batal
                 </button>
@@ -1415,7 +1415,7 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                   type="button"
                   disabled={savingAiRows}
                   onClick={() => void handleConfirmSaveAiRows()}
-                  className="px-5 py-2 text-xs font-bold bg-[#F07BA6] hover:bg-[#E86D9C] text-[#3B261D] rounded-xl cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2 text-xs font-bold bg-[#F2B6C0] hover:bg-[#E89EA9] text-[#3B2321] rounded-xl cursor-pointer disabled:opacity-50"
                 >
                   {savingAiRows ? 'Menyimpan...' : 'Konfirmasi & Simpan Baris Cocok'}
                 </button>
@@ -1427,19 +1427,19 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
 
       {/* Production Proof Photo Lightbox */}
       {inspectRecord && inspectRecord.photoUrl && (
-        <div className="fixed inset-0 z-50 bg-[#3B2A22]/55 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-[#FFFFFF] border border-[#F2DCE4] rounded-2xl max-w-md w-full overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#F2DCE4]">
+        <div className="fixed inset-0 z-50 bg-[#3B2321]/55 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl max-w-md w-full overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#D7CEC9]">
               <div>
-                <p className="text-sm font-bold text-[#4A352A]">{inspectRecord.productName}</p>
-                <p className="text-xs text-[#6E564B]">
+                <p className="text-sm font-bold text-[#4D2F2D]">{inspectRecord.productName}</p>
+                <p className="text-xs text-[#6D5854]">
                   {inspectRecord.employeeName} · {inspectRecord.qty} pcs ({inspectRecord.date})
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setInspectRecord(null)}
-                className="p-1.5 text-[#6E564B] hover:text-[#4A352A] rounded-lg cursor-pointer"
+                className="p-1.5 text-[#6D5854] hover:text-[#4D2F2D] rounded-lg cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1448,7 +1448,7 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
               <img
                 src={inspectRecord.photoUrl}
                 alt={inspectRecord.productName}
-                className="w-full max-h-80 object-cover rounded-xl border border-[#F2DCE4]"
+                className="w-full max-h-80 object-cover rounded-xl border border-[#D7CEC9]"
               />
             </div>
           </div>

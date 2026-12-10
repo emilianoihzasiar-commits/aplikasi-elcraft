@@ -86,16 +86,16 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
-      <div className="bg-[#FFFFFF] border border-[#F2DCE4] rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#F2DCE4]">
-          <h3 className="text-base font-bold text-[#4A352A] flex items-center gap-2">
-            <PlusCircle className="w-5 h-5 text-[#C73672]" />
+      <div className="bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#D7CEC9]">
+          <h3 className="text-base font-bold text-[#4D2F2D] flex items-center gap-2">
+            <PlusCircle className="w-5 h-5 text-[#A34257]" />
             <span>Tambah Tugas Karyawan</span>
           </h3>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-[#6E564B] hover:text-[#4A352A] hover:bg-[#FFF6F9] rounded-lg cursor-pointer"
+            className="p-1.5 text-[#6D5854] hover:text-[#4D2F2D] hover:bg-[#F1ECE9] rounded-lg cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -109,19 +109,19 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
           )}
 
           <div>
-            <label className="block text-xs font-medium text-[#6E564B] mb-1.5">Judul Tugas</label>
+            <label className="block text-xs font-medium text-[#6D5854] mb-1.5">Judul Tugas</label>
             <input
               type="text"
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Contoh: Packing 25 pcs Bros Juntai order Reseller"
-              className="w-full px-3.5 py-2.5 text-sm bg-[#FFF6F9] border border-[#F2DCE4] focus:border-[#C73672] rounded-xl text-[#4A352A] outline-none"
+              className="w-full px-3.5 py-2.5 text-sm bg-[#F1ECE9] border border-[#D7CEC9] focus:border-[#A34257] rounded-xl text-[#4D2F2D] outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#6E564B] mb-1.5">
+            <label className="block text-xs font-medium text-[#6D5854] mb-1.5">
               Instruksi / Catatan (Opsional)
             </label>
             <textarea
@@ -129,19 +129,19 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Rincian pekerjaan atau target hasil..."
-              className="w-full px-3.5 py-2.5 text-xs bg-[#FFF6F9] border border-[#F2DCE4] focus:border-[#C73672] rounded-xl text-[#4A352A] outline-none resize-none"
+              className="w-full px-3.5 py-2.5 text-xs bg-[#F1ECE9] border border-[#D7CEC9] focus:border-[#A34257] rounded-xl text-[#4D2F2D] outline-none resize-none"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-[#6E564B] mb-1.5">
+              <label className="block text-xs font-medium text-[#6D5854] mb-1.5">
                 Ditugaskan Kepada
               </label>
               <select
                 value={assigneeId}
                 onChange={(e) => setAssigneeId(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#FFF6F9] border border-[#F2DCE4] rounded-xl text-[#4A352A] outline-none"
+                className="w-full px-3.5 py-2.5 text-sm bg-[#F1ECE9] border border-[#D7CEC9] rounded-xl text-[#4D2F2D] outline-none"
                 required
               >
                 {selectableEmployees.length === 0 ? (
@@ -157,7 +157,7 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6E564B] mb-1.5">
+              <label className="block text-xs font-medium text-[#6D5854] mb-1.5">
                 Tenggat Waktu
               </label>
               <input
@@ -165,13 +165,13 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
                 required
                 value={deadline}
                 onChange={(e) => setDeadline(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#FFF6F9] border border-[#F2DCE4] rounded-xl text-[#4A352A] outline-none"
+                className="w-full px-3.5 py-2.5 text-sm bg-[#F1ECE9] border border-[#D7CEC9] rounded-xl text-[#4D2F2D] outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#6E564B] mb-1.5">
+            <label className="block text-xs font-medium text-[#6D5854] mb-1.5">
               Tingkat Prioritas
             </label>
             <div className="grid grid-cols-3 gap-2">
@@ -185,8 +185,8 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
                     onClick={() => setPriority(p)}
                     className={`flex items-center justify-center gap-1.5 py-2.5 rounded-xl border text-xs font-medium cursor-pointer ${
                       isSelected
-                        ? 'bg-[#F07BA6]/30 border-[#C73672] text-[#C73672]'
-                        : 'bg-[#FFF6F9] border-[#F2DCE4] text-[#6E564B]'
+                        ? 'bg-[#F2B6C0]/30 border-[#A34257] text-[#A34257]'
+                        : 'bg-[#F1ECE9] border-[#D7CEC9] text-[#6D5854]'
                     }`}
                   >
                     <Flag className="w-3.5 h-3.5" />
@@ -201,14 +201,14 @@ export const AddTaskModal: React.FC<AddTaskModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-medium text-[#6E564B] bg-[#FFF6F9] border border-[#F2DCE4] rounded-xl cursor-pointer"
+              className="px-4 py-2 text-xs font-medium text-[#6D5854] bg-[#F1ECE9] border border-[#D7CEC9] rounded-xl cursor-pointer"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={submitting || selectableEmployees.length === 0}
-              className="px-5 py-2 text-xs font-bold text-[#4A352A] bg-[#F07BA6] hover:bg-[#E86D9C] rounded-xl cursor-pointer disabled:opacity-50"
+              className="px-5 py-2 text-xs font-bold text-[#4D2F2D] bg-[#F2B6C0] hover:bg-[#E89EA9] rounded-xl cursor-pointer disabled:opacity-50"
             >
               {submitting ? 'Menyimpan...' : 'Kirim Tugas'}
             </button>

@@ -109,17 +109,17 @@ export const AuthGate: React.FC<AuthGateProps> = ({ onAuthenticated }) => {
   const showOwnerTab = status ? !status.hasOwner : false;
 
   return (
-    <div className="min-h-screen bg-[#FFF6F9] text-[#4A352A] flex flex-col justify-center px-4 py-8">
+    <div className="min-h-screen bg-[#E3DEDB] text-[#4D2F2D] flex flex-col justify-center px-4 py-8">
       <div className="max-w-4xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
         {/* Left Brand & Info Column */}
         <div className="lg:col-span-5 space-y-5 lg:pt-3">
           <div className="flex items-center gap-3">
             <ElcraftLogo size="lg" />
             <div>
-              <span className="text-xl font-bold tracking-tight text-[#4A352A] block leading-tight">
+              <span className="text-xl font-bold tracking-tight text-[#4D2F2D] block leading-tight">
                 elcraft karyawan
               </span>
-              <span className="text-xs font-medium text-[#C73672]">
+              <span className="text-xs font-medium text-[#A34257]">
                 elcraft aksesoris · Portal Owner &amp; Admin
               </span>
             </div>
@@ -128,15 +128,15 @@ export const AuthGate: React.FC<AuthGateProps> = ({ onAuthenticated }) => {
         </div>
 
         {/* Right Login / Owner Activation Card */}
-        <div className="lg:col-span-7 bg-[#FFFFFF] border border-[#F2DCE4] rounded-2xl p-6 sm:p-8 shadow-xl">
-          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#FFF6F9] border border-[#F2DCE4] rounded-xl mb-6">
+        <div className="lg:col-span-7 bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl p-6 sm:p-8 shadow-xl">
+          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#F1ECE9] border border-[#D7CEC9] rounded-xl mb-6">
             <button
               type="button"
               onClick={() => switchMode('login')}
               className={`flex-1 flex items-center justify-center gap-2 px-3 py-2.5 text-xs sm:text-sm font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap ${
                 mode === 'login'
-                  ? 'bg-[#FFFFFF] text-[#C73672] border border-[#F2DCE4] shadow-xs'
-                  : 'text-[#6E564B] hover:text-[#4A352A]'
+                  ? 'bg-[#FAF7F5] text-[#A34257] border border-[#D7CEC9] shadow-xs'
+                  : 'text-[#6D5854] hover:text-[#4D2F2D]'
               }`}
             >
               <LogIn className="w-4 h-4" />
@@ -149,8 +149,8 @@ export const AuthGate: React.FC<AuthGateProps> = ({ onAuthenticated }) => {
                 onClick={() => switchMode('setup-owner')}
                 className={`flex-1 flex items-center justify-center gap-2 px-3 py-2.5 text-xs sm:text-sm font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap ${
                   mode === 'setup-owner'
-                    ? 'bg-[#FFFFFF] text-[#C73672] border border-[#F2DCE4] shadow-xs'
-                    : 'text-[#6E564B] hover:text-[#4A352A]'
+                    ? 'bg-[#FAF7F5] text-[#A34257] border border-[#D7CEC9] shadow-xs'
+                    : 'text-[#6D5854] hover:text-[#4D2F2D]'
                 }`}
               >
                 <ShieldCheck className="w-4 h-4" />
@@ -174,11 +174,11 @@ export const AuthGate: React.FC<AuthGateProps> = ({ onAuthenticated }) => {
             )}
 
             <div>
-              <label htmlFor="auth-username" className="block text-xs font-medium text-[#4A352A] mb-1.5">
+              <label htmlFor="auth-username" className="block text-xs font-medium text-[#4D2F2D] mb-1.5">
                 Username Owner / Admin
               </label>
               <div className="relative">
-                <User className="w-4 h-4 text-[#6E564B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <User className="w-4 h-4 text-[#6D5854] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   id="auth-username"
                   type="text"
@@ -186,17 +186,17 @@ export const AuthGate: React.FC<AuthGateProps> = ({ onAuthenticated }) => {
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="Contoh: owner.bros atau admin.bros"
                   autoComplete="username"
-                  className="w-full bg-[#FFF6F9] border border-[#F2DCE4] focus:border-[#C73672] rounded-xl pl-10 pr-4 py-3 text-sm text-[#4A352A] placeholder-[#6E564B] outline-none transition-colors"
+                  className="w-full bg-[#F1ECE9] border border-[#D7CEC9] focus:border-[#A34257] rounded-xl pl-10 pr-4 py-3 text-sm text-[#4D2F2D] placeholder-[#6D5854] outline-none transition-colors"
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="auth-password" className="block text-xs font-medium text-[#4A352A] mb-1.5">
+              <label htmlFor="auth-password" className="block text-xs font-medium text-[#4D2F2D] mb-1.5">
                 Password
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-[#6E564B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Lock className="w-4 h-4 text-[#6D5854] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   id="auth-password"
                   type={showPassword ? 'text' : 'password'}
@@ -204,12 +204,12 @@ export const AuthGate: React.FC<AuthGateProps> = ({ onAuthenticated }) => {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Minimal 6 karakter"
                   autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                  className="w-full bg-[#FFF6F9] border border-[#F2DCE4] focus:border-[#C73672] rounded-xl pl-10 pr-11 py-3 text-sm text-[#4A352A] placeholder-[#6E564B] outline-none transition-colors"
+                  className="w-full bg-[#F1ECE9] border border-[#D7CEC9] focus:border-[#A34257] rounded-xl pl-10 pr-11 py-3 text-sm text-[#4D2F2D] placeholder-[#6D5854] outline-none transition-colors"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6E564B] hover:text-[#4A352A] p-1 cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6D5854] hover:text-[#4D2F2D] p-1 cursor-pointer"
                   aria-label={showPassword ? 'Sembunyikan password' : 'Lihat password'}
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -219,7 +219,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ onAuthenticated }) => {
 
             {mode === 'setup-owner' && (
               <div>
-                <label htmlFor="auth-name" className="block text-xs font-medium text-[#6E564B] mb-1.5">
+                <label htmlFor="auth-name" className="block text-xs font-medium text-[#6D5854] mb-1.5">
                   Nama Lengkap Owner
                 </label>
                 <input
@@ -228,12 +228,12 @@ export const AuthGate: React.FC<AuthGateProps> = ({ onAuthenticated }) => {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Contoh: Ibu Rina (Owner elcraft aksesoris)"
-                  className="w-full bg-[#FFF6F9] border border-[#F2DCE4] focus:border-[#C73672] rounded-xl px-3.5 py-3 text-sm text-[#4A352A] placeholder-[#6E564B] outline-none"
+                  className="w-full bg-[#F1ECE9] border border-[#D7CEC9] focus:border-[#A34257] rounded-xl px-3.5 py-3 text-sm text-[#4D2F2D] placeholder-[#6D5854] outline-none"
                 />
               </div>
             )}
 
-            <div className="p-3 rounded-xl bg-[#FFF6F9] border border-[#F2DCE4] text-xs text-[#6E564B]">
+            <div className="p-3 rounded-xl bg-[#F1ECE9] border border-[#D7CEC9] text-xs text-[#6D5854]">
               {mode === 'setup-owner'
                 ? 'Setelah aktif, Anda dapat menambahkan akun Admin Sistem (akses penuh setara Owner) dan seluruh data karyawan di Dashboard.'
                 : 'Hanya akun Owner dan Admin Sistem yang diizinkan masuk. Hubungi Owner atau Admin jika membutuhkan akun Admin baru.'}
@@ -242,7 +242,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ onAuthenticated }) => {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3.5 px-5 text-sm font-bold text-[#4A352A] bg-[#F07BA6] hover:bg-[#E86D9C] disabled:opacity-60 rounded-xl transition-all cursor-pointer"
+              className="w-full py-3.5 px-5 text-sm font-bold text-[#4D2F2D] bg-[#F2B6C0] hover:bg-[#E89EA9] disabled:opacity-60 rounded-xl transition-all cursor-pointer"
             >
               {submitting
                 ? 'Memproses...'

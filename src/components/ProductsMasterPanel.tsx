@@ -233,14 +233,14 @@ export const ProductsMasterPanel: React.FC<ProductsMasterPanelProps> = ({
 
   return (
     <div className="space-y-6">
-      <section className="bg-[#FFFFFF] border border-[#F2DCE4] rounded-2xl p-5 sm:p-6 space-y-4">
+      <section className="bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>
-            <h2 className="text-lg font-bold text-[#4A352A] flex items-center gap-2">
-              <Gem className="w-5 h-5 text-[#C73672]" />
+            <h2 className="text-lg font-bold text-[#4D2F2D] flex items-center gap-2">
+              <Gem className="w-5 h-5 text-[#A34257]" />
               <span>Master Produk & Resep Manik-Manik ({products.length})</span>
             </h2>
-            <p className="text-xs text-[#6E564B]">
+            <p className="text-xs text-[#6D5854]">
               Setiap produk mencakup biaya jasa per pcs, nilai jual per pcs, dan rincian manik penyusunnya.
             </p>
           </div>
@@ -249,7 +249,7 @@ export const ProductsMasterPanel: React.FC<ProductsMasterPanelProps> = ({
             <button
               type="button"
               onClick={() => void downloadProductTemplateExcel()}
-              className="flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold text-[#C73672] bg-[#FFF6F9] hover:bg-[#F2DCE4] border border-[#C73672]/40 rounded-xl cursor-pointer"
+              className="flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold text-[#A34257] bg-[#F1ECE9] hover:bg-[#D7CEC9] border border-[#A34257]/40 rounded-xl cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Unduh Template Excel</span>
@@ -268,7 +268,7 @@ export const ProductsMasterPanel: React.FC<ProductsMasterPanelProps> = ({
                   type="button"
                   disabled={importing}
                   onClick={() => fileInputRef.current?.click()}
-                  className="flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold text-[#24724B] bg-[#FFF6F9] hover:bg-[#F2DCE4] border border-[#24724B]/40 rounded-xl cursor-pointer disabled:opacity-50"
+                  className="flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold text-[#24724B] bg-[#F1ECE9] hover:bg-[#D7CEC9] border border-[#24724B]/40 rounded-xl cursor-pointer disabled:opacity-50"
                 >
                   <Upload className="w-3.5 h-3.5" />
                   <FileSpreadsheet className="w-3.5 h-3.5" />
@@ -278,7 +278,7 @@ export const ProductsMasterPanel: React.FC<ProductsMasterPanelProps> = ({
                 <button
                   type="button"
                   onClick={openCreateModal}
-                  className="flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold text-[#4A352A] bg-[#F07BA6] hover:bg-[#E86D9C] rounded-xl cursor-pointer"
+                  className="flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold text-[#4D2F2D] bg-[#F2B6C0] hover:bg-[#E89EA9] rounded-xl cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Tambah Produk</span>
@@ -290,7 +290,7 @@ export const ProductsMasterPanel: React.FC<ProductsMasterPanelProps> = ({
 
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-[#6E564B] absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#6D5854] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
@@ -299,7 +299,7 @@ export const ProductsMasterPanel: React.FC<ProductsMasterPanelProps> = ({
                 setPage(1);
               }}
               placeholder="Cari nama produk atau SKU..."
-              className="w-full pl-9 pr-3 py-2.5 text-xs bg-[#FFF6F9] border border-[#F2DCE4] focus:border-[#C73672] rounded-xl text-[#4A352A] outline-none"
+              className="w-full pl-9 pr-3 py-2.5 text-xs bg-[#F1ECE9] border border-[#D7CEC9] focus:border-[#A34257] rounded-xl text-[#4D2F2D] outline-none"
             />
           </div>
 
@@ -314,8 +314,8 @@ export const ProductsMasterPanel: React.FC<ProductsMasterPanelProps> = ({
                 }}
                 className={`px-3 py-2 text-xs font-medium rounded-xl border cursor-pointer ${
                   categoryFilter === cat
-                    ? 'bg-[#F07BA6] text-[#3B261D] border-[#C73672] font-semibold'
-                    : 'bg-[#FFF6F9] text-[#6E564B] border-[#F2DCE4] hover:text-[#4A352A]'
+                    ? 'bg-[#F2B6C0] text-[#3B2321] border-[#A34257] font-semibold'
+                    : 'bg-[#F1ECE9] text-[#6D5854] border-[#D7CEC9] hover:text-[#4D2F2D]'
                 }`}
               >
                 {cat}
@@ -342,22 +342,22 @@ export const ProductsMasterPanel: React.FC<ProductsMasterPanelProps> = ({
         {paginated.map((prod) => (
           <article
             key={prod.id}
-            className="bg-[#FFFFFF] border border-[#F2DCE4] hover:border-[#C73672]/50 rounded-2xl p-5 flex flex-col justify-between gap-4 transition-all"
+            className="bg-[#FAF7F5] border border-[#D7CEC9] hover:border-[#A34257]/50 rounded-2xl p-5 flex flex-col justify-between gap-4 transition-all"
           >
             <div className="space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <span className="text-[11px] font-semibold text-[#C73672]">
+                  <span className="text-[11px] font-semibold text-[#A34257]">
                     {prod.sku} · {prod.category}
                   </span>
-                  <h3 className="text-base font-bold text-[#4A352A] mt-0.5">{prod.name}</h3>
+                  <h3 className="text-base font-bold text-[#4D2F2D] mt-0.5">{prod.name}</h3>
                 </div>
                 {canEdit && (
                   <div className="flex items-center gap-1 shrink-0">
                     <button
                       type="button"
                       onClick={() => openEditModal(prod)}
-                      className="p-2 rounded-lg text-[#6E564B] hover:text-[#C73672] hover:bg-[#FFF6F9] cursor-pointer"
+                      className="p-2 rounded-lg text-[#6D5854] hover:text-[#A34257] hover:bg-[#F1ECE9] cursor-pointer"
                       title="Ubah produk"
                     >
                       <Edit3 className="w-4 h-4" />
@@ -365,7 +365,7 @@ export const ProductsMasterPanel: React.FC<ProductsMasterPanelProps> = ({
                     <button
                       type="button"
                       onClick={() => void handleDeleteProduct(prod)}
-                      className="p-2 rounded-lg text-[#6E564B] hover:text-[#B83B44] hover:bg-[#FFF6F9] cursor-pointer"
+                      className="p-2 rounded-lg text-[#6D5854] hover:text-[#B83B44] hover:bg-[#F1ECE9] cursor-pointer"
                       title="Hapus produk"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -374,36 +374,36 @@ export const ProductsMasterPanel: React.FC<ProductsMasterPanelProps> = ({
                 )}
               </div>
 
-              <div className="grid grid-cols-3 gap-2 p-3 rounded-xl bg-[#FFF6F9] border border-[#F2DCE4] text-xs">
+              <div className="grid grid-cols-3 gap-2 p-3 rounded-xl bg-[#F1ECE9] border border-[#D7CEC9] text-xs">
                 <div>
-                  <p className="text-[10px] text-[#6E564B]">Jasa/pcs</p>
-                  <p className="font-bold text-[#C73672]">{formatRupiah(prod.jasaPerPcs)}</p>
+                  <p className="text-[10px] text-[#6D5854]">Jasa/pcs</p>
+                  <p className="font-bold text-[#A34257]">{formatRupiah(prod.jasaPerPcs)}</p>
                 </div>
                 <div>
-                  <p className="text-[10px] text-[#6E564B]">Jual/pcs</p>
+                  <p className="text-[10px] text-[#6D5854]">Jual/pcs</p>
                   <p className="font-bold text-[#24724B]">{formatRupiah(prod.nilaiJualPerPcs)}</p>
                 </div>
                 <div>
-                  <p className="text-[10px] text-[#6E564B]">Bahan/pcs</p>
+                  <p className="text-[10px] text-[#6D5854]">Bahan/pcs</p>
                   <p className="font-bold text-[#9E630B]">{formatRupiah(prod.biayaBahanPerPcs)}</p>
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <p className="text-[11px] font-semibold text-[#6E564B]">
+                <p className="text-[11px] font-semibold text-[#6D5854]">
                   Komposisi Manik ({prod.beads.length} item):
                 </p>
                 {prod.beads.length === 0 ? (
-                  <p className="text-xs text-[#6E564B] italic">Belum ada rincian manik.</p>
+                  <p className="text-xs text-[#6D5854] italic">Belum ada rincian manik.</p>
                 ) : (
                   <ul className="space-y-1 max-h-32 overflow-y-auto pr-1">
                     {prod.beads.map((b) => (
                       <li
                         key={b.id}
-                        className="flex items-center justify-between gap-2 text-xs text-[#4A352A] bg-[#FFF6F9]/70 px-2.5 py-1.5 rounded-lg"
+                        className="flex items-center justify-between gap-2 text-xs text-[#4D2F2D] bg-[#F1ECE9]/70 px-2.5 py-1.5 rounded-lg"
                       >
                         <span className="truncate">{b.beadName}</span>
-                        <span className="text-[11px] text-[#6E564B] shrink-0">
+                        <span className="text-[11px] text-[#6D5854] shrink-0">
                           {b.qtyPerPcs} {b.unit} × {formatRupiah(b.pricePerBead)}
                         </span>
                       </li>
@@ -417,7 +417,7 @@ export const ProductsMasterPanel: React.FC<ProductsMasterPanelProps> = ({
       </div>
 
       {totalPages > 1 && (
-        <div className="flex items-center justify-between bg-[#FFFFFF] border border-[#F2DCE4] rounded-xl px-4 py-3 text-xs text-[#6E564B]">
+        <div className="flex items-center justify-between bg-[#FAF7F5] border border-[#D7CEC9] rounded-xl px-4 py-3 text-xs text-[#6D5854]">
           <span>
             Halaman {page} dari {totalPages} ({filtered.length} produk)
           </span>
@@ -426,7 +426,7 @@ export const ProductsMasterPanel: React.FC<ProductsMasterPanelProps> = ({
               type="button"
               disabled={page === 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="p-2 rounded-lg bg-[#FFF6F9] border border-[#F2DCE4] disabled:opacity-40 cursor-pointer"
+              className="p-2 rounded-lg bg-[#F1ECE9] border border-[#D7CEC9] disabled:opacity-40 cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -434,7 +434,7 @@ export const ProductsMasterPanel: React.FC<ProductsMasterPanelProps> = ({
               type="button"
               disabled={page === totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="p-2 rounded-lg bg-[#FFF6F9] border border-[#F2DCE4] disabled:opacity-40 cursor-pointer"
+              className="p-2 rounded-lg bg-[#F1ECE9] border border-[#D7CEC9] disabled:opacity-40 cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -444,19 +444,19 @@ export const ProductsMasterPanel: React.FC<ProductsMasterPanelProps> = ({
 
       {/* Add / Edit Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-[#3B2A22]/55 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-[#3B2321]/55 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
           <form
             onSubmit={(e) => void handleSaveProduct(e)}
-            className="bg-[#FFFFFF] border border-[#F2DCE4] rounded-2xl w-full max-w-2xl p-6 space-y-4 my-auto"
+            className="bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl w-full max-w-2xl p-6 space-y-4 my-auto"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-[#4A352A]">
+              <h3 className="text-base font-bold text-[#4D2F2D]">
                 {editingProduct ? 'Ubah Produk Master' : 'Tambah Produk Master Baru'}
               </h3>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="p-1.5 text-[#6E564B] hover:text-[#4A352A] rounded-lg cursor-pointer"
+                className="p-1.5 text-[#6D5854] hover:text-[#4D2F2D] rounded-lg cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -464,23 +464,23 @@ export const ProductsMasterPanel: React.FC<ProductsMasterPanelProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-xs text-[#6E564B] mb-1">SKU</label>
+                <label className="block text-xs text-[#6D5854] mb-1">SKU</label>
                 <input
                   type="text"
                   value={sku}
                   onChange={(e) => setSku(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#FFF6F9] border border-[#F2DCE4] rounded-xl text-[#4A352A]"
+                  className="w-full px-3 py-2 text-xs bg-[#F1ECE9] border border-[#D7CEC9] rounded-xl text-[#4D2F2D]"
                   required
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-xs text-[#6E564B] mb-1">Nama Produk</label>
+                <label className="block text-xs text-[#6D5854] mb-1">Nama Produk</label>
                 <input
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Contoh: Bros Varian Juntai"
-                  className="w-full px-3 py-2 text-xs bg-[#FFF6F9] border border-[#F2DCE4] rounded-xl text-[#4A352A]"
+                  className="w-full px-3 py-2 text-xs bg-[#F1ECE9] border border-[#D7CEC9] rounded-xl text-[#4D2F2D]"
                   required
                 />
               </div>
@@ -488,11 +488,11 @@ export const ProductsMasterPanel: React.FC<ProductsMasterPanelProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-xs text-[#6E564B] mb-1">Kategori</label>
+                <label className="block text-xs text-[#6D5854] mb-1">Kategori</label>
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value as ProductCategory)}
-                  className="w-full px-3 py-2 text-xs bg-[#FFF6F9] border border-[#F2DCE4] rounded-xl text-[#4A352A]"
+                  className="w-full px-3 py-2 text-xs bg-[#F1ECE9] border border-[#D7CEC9] rounded-xl text-[#4D2F2D]"
                 >
                   {CATEGORIES.map((c) => (
                     <option key={c} value={c}>
@@ -502,34 +502,34 @@ export const ProductsMasterPanel: React.FC<ProductsMasterPanelProps> = ({
                 </select>
               </div>
               <div>
-                <label className="block text-xs text-[#6E564B] mb-1">Biaya Jasa / Pcs (Rp)</label>
+                <label className="block text-xs text-[#6D5854] mb-1">Biaya Jasa / Pcs (Rp)</label>
                 <input
                   type="number"
                   min={0}
                   value={jasaPerPcs}
                   onChange={(e) => setJasaPerPcs(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#FFF6F9] border border-[#F2DCE4] rounded-xl text-[#4A352A]"
+                  className="w-full px-3 py-2 text-xs bg-[#F1ECE9] border border-[#D7CEC9] rounded-xl text-[#4D2F2D]"
                   required
                 />
               </div>
               <div>
-                <label className="block text-xs text-[#6E564B] mb-1">Nilai Jual / Pcs (Rp)</label>
+                <label className="block text-xs text-[#6D5854] mb-1">Nilai Jual / Pcs (Rp)</label>
                 <input
                   type="number"
                   min={0}
                   value={nilaiJualPerPcs}
                   onChange={(e) => setNilaiJualPerPcs(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#FFF6F9] border border-[#F2DCE4] rounded-xl text-[#4A352A]"
+                  className="w-full px-3 py-2 text-xs bg-[#F1ECE9] border border-[#D7CEC9] rounded-xl text-[#4D2F2D]"
                   required
                 />
               </div>
             </div>
 
             {/* Bead ingredients editor */}
-            <div className="space-y-2.5 pt-2 border-t border-[#F2DCE4]">
+            <div className="space-y-2.5 pt-2 border-t border-[#D7CEC9]">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-bold text-[#4A352A]">Rincian Manik-Manik per Pcs</p>
+                  <p className="text-xs font-bold text-[#4D2F2D]">Rincian Manik-Manik per Pcs</p>
                   <p className="text-[11px] text-[#9E630B]">
                     Estimasi biaya bahan otomatis: {formatRupiah(liveBeadCost)} / pcs
                   </p>
@@ -537,7 +537,7 @@ export const ProductsMasterPanel: React.FC<ProductsMasterPanelProps> = ({
                 <button
                   type="button"
                   onClick={addBeadRow}
-                  className="px-3 py-1.5 text-xs font-semibold text-[#C73672] bg-[#FFF6F9] border border-[#C73672]/40 rounded-lg cursor-pointer"
+                  className="px-3 py-1.5 text-xs font-semibold text-[#A34257] bg-[#F1ECE9] border border-[#A34257]/40 rounded-lg cursor-pointer"
                 >
                   + Tambah Manik
                 </button>
@@ -547,14 +547,14 @@ export const ProductsMasterPanel: React.FC<ProductsMasterPanelProps> = ({
                 {beads.map((b, idx) => (
                   <div
                     key={b.id}
-                    className="grid grid-cols-12 gap-2 items-center bg-[#FFF6F9] p-2 rounded-xl border border-[#F2DCE4]"
+                    className="grid grid-cols-12 gap-2 items-center bg-[#F1ECE9] p-2 rounded-xl border border-[#D7CEC9]"
                   >
                     <input
                       type="text"
                       value={b.beadName}
                       onChange={(e) => updateBead(idx, { beadName: e.target.value })}
                       placeholder="Nama Manik"
-                      className="col-span-4 px-2.5 py-1.5 text-xs bg-[#FFFFFF] border border-[#F2DCE4] rounded-lg text-[#4A352A]"
+                      className="col-span-4 px-2.5 py-1.5 text-xs bg-[#FAF7F5] border border-[#D7CEC9] rounded-lg text-[#4D2F2D]"
                     />
                     <input
                       type="number"
@@ -565,14 +565,14 @@ export const ProductsMasterPanel: React.FC<ProductsMasterPanelProps> = ({
                         updateBead(idx, { qtyPerPcs: Math.max(0.1, Number(e.target.value) || 1) })
                       }
                       placeholder="Jml"
-                      className="col-span-2 px-2 py-1.5 text-xs bg-[#FFFFFF] border border-[#F2DCE4] rounded-lg text-[#4A352A]"
+                      className="col-span-2 px-2 py-1.5 text-xs bg-[#FAF7F5] border border-[#D7CEC9] rounded-lg text-[#4D2F2D]"
                     />
                     <select
                       value={b.unit}
                       onChange={(e) =>
                         updateBead(idx, { unit: e.target.value as BeadIngredient['unit'] })
                       }
-                      className="col-span-2 px-1.5 py-1.5 text-xs bg-[#FFFFFF] border border-[#F2DCE4] rounded-lg text-[#4A352A]"
+                      className="col-span-2 px-1.5 py-1.5 text-xs bg-[#FAF7F5] border border-[#D7CEC9] rounded-lg text-[#4D2F2D]"
                     >
                       <option value="butir">butir</option>
                       <option value="pcs">pcs</option>
@@ -587,12 +587,12 @@ export const ProductsMasterPanel: React.FC<ProductsMasterPanelProps> = ({
                         updateBead(idx, { pricePerBead: Math.max(0, Number(e.target.value) || 0) })
                       }
                       placeholder="Rp/unit"
-                      className="col-span-3 px-2 py-1.5 text-xs bg-[#FFFFFF] border border-[#F2DCE4] rounded-lg text-[#4A352A]"
+                      className="col-span-3 px-2 py-1.5 text-xs bg-[#FAF7F5] border border-[#D7CEC9] rounded-lg text-[#4D2F2D]"
                     />
                     <button
                       type="button"
                       onClick={() => removeBead(idx)}
-                      className="col-span-1 p-1.5 text-[#6E564B] hover:text-[#B83B44] cursor-pointer flex justify-center"
+                      className="col-span-1 p-1.5 text-[#6D5854] hover:text-[#B83B44] cursor-pointer flex justify-center"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -605,14 +605,14 @@ export const ProductsMasterPanel: React.FC<ProductsMasterPanelProps> = ({
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="px-4 py-2 text-xs text-[#6E564B] bg-[#FFF6F9] border border-[#F2DCE4] rounded-xl cursor-pointer"
+                className="px-4 py-2 text-xs text-[#6D5854] bg-[#F1ECE9] border border-[#D7CEC9] rounded-xl cursor-pointer"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="px-5 py-2 text-xs font-bold bg-[#F07BA6] hover:bg-[#E86D9C] text-[#3B261D] rounded-xl cursor-pointer disabled:opacity-50"
+                className="px-5 py-2 text-xs font-bold bg-[#F2B6C0] hover:bg-[#E89EA9] text-[#3B2321] rounded-xl cursor-pointer disabled:opacity-50"
               >
                 {saving ? 'Menyimpan...' : 'Simpan Produk'}
               </button>

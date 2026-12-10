@@ -56,7 +56,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   ];
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-[#FFF6F9]/95 backdrop-blur-md border-b border-[#F2DCE4]">
+    <header className="sticky top-0 z-40 w-full bg-[#E3DEDB]/95 backdrop-blur-md border-b border-[#D7CEC9]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between gap-4 h-16 sm:h-18">
           {/* Brand Logo */}
@@ -67,10 +67,10 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={() => setActiveTab(isManager ? 'dashboard' : 'absensi')}
               className="text-left cursor-pointer group"
             >
-              <span className="block text-base sm:text-lg font-bold tracking-tight text-[#4A352A] group-hover:text-[#C73672] transition-colors whitespace-nowrap leading-tight">
+              <span className="block text-base sm:text-lg font-bold tracking-tight text-[#4D2F2D] group-hover:text-[#A34257] transition-colors whitespace-nowrap leading-tight">
                 elcraft karyawan
               </span>
-              <span className="block text-[10px] text-[#6E564B] leading-tight">
+              <span className="block text-[10px] text-[#6D5854] leading-tight">
                 elcraft aksesoris
               </span>
             </button>
@@ -87,8 +87,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                   onClick={() => setActiveTab(item.id)}
                   className={`px-3 py-2 text-xs font-medium rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                     isActive
-                      ? 'text-[#C73672] bg-[#FFFFFF] border border-[#F2DCE4] font-semibold'
-                      : 'text-[#6E564B] hover:text-[#A6285D] hover:bg-[#FFFFFF]/50'
+                      ? 'text-[#A34257] bg-[#FAF7F5] border border-[#D7CEC9] font-semibold'
+                      : 'text-[#6D5854] hover:text-[#8C3448] hover:bg-[#FAF7F5]/50'
                   }`}
                 >
                   {item.label}
@@ -115,7 +115,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={onOpenGuide}
-              className="p-2 text-[#6E564B] hover:text-[#C73672] bg-[#FFFFFF] border border-[#F2DCE4] rounded-lg cursor-pointer"
+              className="p-2 text-[#6D5854] hover:text-[#A34257] bg-[#FAF7F5] border border-[#D7CEC9] rounded-lg cursor-pointer"
               title="Panduan Pemasangan, Skema RLS & Daftar Uji"
             >
               <BookOpen className="w-4 h-4" />
@@ -127,29 +127,29 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 type="button"
                 onClick={onOpenAddTask}
-                className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#4A352A] bg-[#F07BA6] hover:bg-[#E86D9C] rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+                className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#4D2F2D] bg-[#F2B6C0] hover:bg-[#E89EA9] rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Tugas Baru</span>
               </button>
             )}
 
-            <div className="flex items-center gap-2 pl-2 border-l border-[#F2DCE4]">
+            <div className="flex items-center gap-2 pl-2 border-l border-[#D7CEC9]">
               <img
                 src={currentUser.avatarUrl}
                 alt={currentUser.name}
-                className="w-8 h-8 rounded-full object-cover ring-2 ring-[#C73672]/70 shrink-0"
+                className="w-8 h-8 rounded-full object-cover ring-2 ring-[#A34257]/70 shrink-0"
               />
               <div className="text-left leading-tight max-w-[115px]">
-                <p className="text-xs font-semibold text-[#4A352A] truncate">{currentUser.name}</p>
-                <p className="text-[10px] text-[#C73672] font-medium truncate">
+                <p className="text-xs font-semibold text-[#4D2F2D] truncate">{currentUser.name}</p>
+                <p className="text-[10px] text-[#A34257] font-medium truncate">
                   {ROLE_LABELS[currentUser.role]}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={onLogout}
-                className="p-2 text-[#6E564B] hover:text-[#B83B44] bg-[#FFFFFF] border border-[#F2DCE4] rounded-lg cursor-pointer"
+                className="p-2 text-[#6D5854] hover:text-[#B83B44] bg-[#FAF7F5] border border-[#D7CEC9] rounded-lg cursor-pointer"
                 title="Keluar"
               >
                 <LogOut className="w-4 h-4" />
@@ -162,7 +162,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={onOpenGuide}
-              className="p-2 rounded-lg bg-[#FFFFFF] border border-[#F2DCE4] text-[#C73672] cursor-pointer"
+              className="p-2 rounded-lg bg-[#FAF7F5] border border-[#D7CEC9] text-[#A34257] cursor-pointer"
               aria-label="Panduan & Daftar Uji"
             >
               <BookOpen className="w-4 h-4" />
@@ -171,7 +171,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 type="button"
                 onClick={onOpenAddTask}
-                className="p-2 text-[#4A352A] bg-[#F07BA6] rounded-lg cursor-pointer"
+                className="p-2 text-[#4D2F2D] bg-[#F2B6C0] rounded-lg cursor-pointer"
                 aria-label="Tambah Tugas"
               >
                 <Plus className="w-4 h-4" />
@@ -180,7 +180,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-lg bg-[#FFFFFF] border border-[#F2DCE4] text-[#4A352A] cursor-pointer"
+              className="p-2 rounded-lg bg-[#FAF7F5] border border-[#D7CEC9] text-[#4D2F2D] cursor-pointer"
               aria-label="Menu"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -191,17 +191,17 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="lg:hidden border-b border-[#F2DCE4] bg-[#FFFFFF] px-4 pt-3 pb-5 space-y-2">
-          <div className="flex items-center justify-between pb-3 mb-2 border-b border-[#F2DCE4]">
+        <div className="lg:hidden border-b border-[#D7CEC9] bg-[#FAF7F5] px-4 pt-3 pb-5 space-y-2">
+          <div className="flex items-center justify-between pb-3 mb-2 border-b border-[#D7CEC9]">
             <div className="flex items-center gap-2.5">
               <img
                 src={currentUser.avatarUrl}
                 alt={currentUser.name}
-                className="w-9 h-9 rounded-full object-cover ring-2 ring-[#C73672]/70"
+                className="w-9 h-9 rounded-full object-cover ring-2 ring-[#A34257]/70"
               />
               <div>
-                <p className="text-sm font-semibold text-[#4A352A]">{currentUser.name}</p>
-                <p className="text-xs text-[#C73672]">
+                <p className="text-sm font-semibold text-[#4D2F2D]">{currentUser.name}</p>
+                <p className="text-xs text-[#A34257]">
                   {ROLE_LABELS[currentUser.role]} · @{currentUser.username}
                 </p>
               </div>
@@ -209,7 +209,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={onLogout}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#B83B44] bg-[#FFF6F9] border border-[#F2DCE4] rounded-lg cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#B83B44] bg-[#F1ECE9] border border-[#D7CEC9] rounded-lg cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Keluar</span>
@@ -229,8 +229,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                   }}
                   className={`px-3.5 py-2.5 rounded-xl text-xs font-semibold text-left ${
                     isActive
-                      ? 'text-[#4A352A] bg-[#F07BA6]'
-                      : 'text-[#3B261D] bg-[#FFF6F9] border border-[#F2DCE4]'
+                      ? 'text-[#4D2F2D] bg-[#F2B6C0]'
+                      : 'text-[#3B2321] bg-[#F1ECE9] border border-[#D7CEC9]'
                   }`}
                 >
                   {item.label}
@@ -239,7 +239,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             })}
           </div>
 
-          <div className="pt-2 border-t border-[#F2DCE4]">
+          <div className="pt-2 border-t border-[#D7CEC9]">
             <PWAInstallButton variant="mobile" />
           </div>
         </div>

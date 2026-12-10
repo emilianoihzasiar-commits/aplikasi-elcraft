@@ -169,11 +169,11 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#3B2A22]/55 backdrop-blur-xs overflow-y-auto">
-      <div className="bg-[#FFFFFF] border border-[#F2DCE4] rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden my-auto">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#F2DCE4]">
-          <h3 className="text-base font-bold text-[#4A352A] flex items-center gap-2">
-            <UserPlus className="w-5 h-5 text-[#C73672]" />
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#3B2321]/55 backdrop-blur-xs overflow-y-auto">
+      <div className="bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden my-auto">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#D7CEC9]">
+          <h3 className="text-base font-bold text-[#4D2F2D] flex items-center gap-2">
+            <UserPlus className="w-5 h-5 text-[#A34257]" />
             <span>
               {employeeToEdit ? `Edit Data Karyawan — ${employeeToEdit.name}` : 'Tambah Karyawan Baru'}
             </span>
@@ -181,7 +181,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-[#6E564B] hover:text-[#4A352A] hover:bg-[#FFF6F9] rounded-lg cursor-pointer"
+            className="p-1.5 text-[#6D5854] hover:text-[#4D2F2D] hover:bg-[#F1ECE9] rounded-lg cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -195,19 +195,19 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
           )}
 
           {/* Foto Karyawan Picker */}
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 rounded-xl bg-[#FFF6F9] border border-[#F2DCE4]">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 rounded-xl bg-[#F1ECE9] border border-[#D7CEC9]">
             <img
               src={avatarPreview}
               alt={name || 'Foto Karyawan'}
-              className="w-16 h-16 rounded-full object-cover border-2 border-[#C73672] shrink-0"
+              className="w-16 h-16 rounded-full object-cover border-2 border-[#A34257] shrink-0"
             />
             <div className="flex-1 space-y-1.5">
-              <p className="text-xs font-semibold text-[#4A352A]">Foto Karyawan</p>
-              <p className="text-[11px] text-[#6E564B]">
+              <p className="text-xs font-semibold text-[#4D2F2D]">Foto Karyawan</p>
+              <p className="text-[11px] text-[#6D5854]">
                 Unggah atau ambil foto profil karyawan (dikompres otomatis sebelum disimpan).
               </p>
               <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                <label className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[#FFFFFF] hover:bg-[#F2DCE4] text-[#C73672] border border-[#C73672]/50 rounded-xl cursor-pointer">
+                <label className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[#FAF7F5] hover:bg-[#D7CEC9] text-[#A34257] border border-[#A34257]/50 rounded-xl cursor-pointer">
                   <Camera className="w-3.5 h-3.5" />
                   <span>{photoDataUrl ? 'Ganti Foto Karyawan' : 'Pilih / Ambil Foto Karyawan'}</span>
                   <input
@@ -224,7 +224,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
                       setPhotoDataUrl('');
                       setAvatarPreview(employeeToEdit?.avatarUrl || DEFAULT_AVATAR);
                     }}
-                    className="px-2.5 py-1.5 text-[11px] text-[#6E564B] hover:text-[#4A352A] cursor-pointer"
+                    className="px-2.5 py-1.5 text-[11px] text-[#6D5854] hover:text-[#4D2F2D] cursor-pointer"
                   >
                     Reset
                   </button>
@@ -235,7 +235,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-[#4A352A] mb-1">
+              <label className="block text-xs font-medium text-[#4D2F2D] mb-1">
                 Nama Karyawan <span className="text-[#B83B44]">*</span>
               </label>
               <input
@@ -244,24 +244,24 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Contoh: Siti Aminah"
-                className="w-full px-3.5 py-2.5 text-sm bg-[#FFF6F9] border border-[#F2DCE4] focus:border-[#C73672] rounded-xl text-[#4A352A] outline-none"
+                className="w-full px-3.5 py-2.5 text-sm bg-[#F1ECE9] border border-[#D7CEC9] focus:border-[#A34257] rounded-xl text-[#4D2F2D] outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#4A352A] mb-1">Peran &amp; Hak Akses</label>
+              <label className="block text-xs font-medium text-[#4D2F2D] mb-1">Peran &amp; Hak Akses</label>
               {isEditingOwner ? (
                 <input
                   type="text"
                   disabled
                   value="Owner (Pemilik Tunggal)"
-                  className="w-full px-3.5 py-2.5 text-sm bg-[#FFF6F9]/60 border border-[#F2DCE4] rounded-xl text-[#C73672]"
+                  className="w-full px-3.5 py-2.5 text-sm bg-[#F1ECE9]/60 border border-[#D7CEC9] rounded-xl text-[#A34257]"
                 />
               ) : (
                 <select
                   value={userRole}
                   onChange={(e) => setUserRole(e.target.value as UserRole)}
-                  className="w-full px-3.5 py-2.5 text-sm bg-[#FFF6F9] border border-[#F2DCE4] focus:border-[#C73672] rounded-xl text-[#4A352A] outline-none"
+                  className="w-full px-3.5 py-2.5 text-sm bg-[#F1ECE9] border border-[#D7CEC9] focus:border-[#A34257] rounded-xl text-[#4D2F2D] outline-none"
                 >
                   <option value="produksi">Tim Produksi</option>
                   <option value="konten">Tim Konten</option>
@@ -274,36 +274,36 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-medium text-[#4A352A] mb-1">Posisi Pekerjaan</label>
+              <label className="block text-xs font-medium text-[#4D2F2D] mb-1">Posisi Pekerjaan</label>
               <input
                 type="text"
                 value={jobTitle}
                 onChange={(e) => setJobTitle(e.target.value)}
                 placeholder="Contoh: Perajin Bros Senior"
-                className="w-full px-3.5 py-2.5 text-xs bg-[#FFF6F9] border border-[#F2DCE4] focus:border-[#C73672] rounded-xl text-[#4A352A] outline-none"
+                className="w-full px-3.5 py-2.5 text-xs bg-[#F1ECE9] border border-[#D7CEC9] focus:border-[#A34257] rounded-xl text-[#4D2F2D] outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#4A352A] mb-1">Masa Bekerja</label>
+              <label className="block text-xs font-medium text-[#4D2F2D] mb-1">Masa Bekerja</label>
               <input
                 type="text"
                 value={tenure}
                 onChange={(e) => setTenure(e.target.value)}
                 placeholder="Contoh: 2 Tahun 3 Bulan"
-                className="w-full px-3.5 py-2.5 text-xs bg-[#FFF6F9] border border-[#F2DCE4] focus:border-[#C73672] rounded-xl text-[#4A352A] outline-none"
+                className="w-full px-3.5 py-2.5 text-xs bg-[#F1ECE9] border border-[#D7CEC9] focus:border-[#A34257] rounded-xl text-[#4D2F2D] outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6E564B] mb-1">Kelompok / Tim</label>
+              <label className="block text-xs font-medium text-[#6D5854] mb-1">Kelompok / Tim</label>
               <input
                 type="text"
                 list="bros-team-groups"
                 value={department}
                 onChange={(e) => setDepartment(e.target.value)}
                 placeholder="Mis. Kelompok 1"
-                className="w-full px-3.5 py-2.5 text-xs bg-[#FFF6F9] border border-[#F2DCE4] focus:border-[#C73672] rounded-xl text-[#4A352A] outline-none"
+                className="w-full px-3.5 py-2.5 text-xs bg-[#F1ECE9] border border-[#D7CEC9] focus:border-[#A34257] rounded-xl text-[#4D2F2D] outline-none"
               />
               <datalist id="bros-team-groups">
                 <option value="Kelompok 1" />
@@ -320,35 +320,35 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-[#4A352A] mb-1">Kinerja</label>
+              <label className="block text-xs font-medium text-[#4D2F2D] mb-1">Kinerja</label>
               <input
                 type="text"
                 value={performanceNote}
                 onChange={(e) => setPerformanceNote(e.target.value)}
                 placeholder="Contoh: Sangat Baik · Teliti & tepat waktu"
-                className="w-full px-3.5 py-2.5 text-xs bg-[#FFF6F9] border border-[#F2DCE4] focus:border-[#C73672] rounded-xl text-[#4A352A] outline-none"
+                className="w-full px-3.5 py-2.5 text-xs bg-[#F1ECE9] border border-[#D7CEC9] focus:border-[#A34257] rounded-xl text-[#4D2F2D] outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#4A352A] mb-1">Alamat Karyawan</label>
+              <label className="block text-xs font-medium text-[#4D2F2D] mb-1">Alamat Karyawan</label>
               <input
                 type="text"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 placeholder="Contoh: Jl. Melati No. 12, Bandung"
-                className="w-full px-3.5 py-2.5 text-xs bg-[#FFF6F9] border border-[#F2DCE4] focus:border-[#C73672] rounded-xl text-[#4A352A] outline-none"
+                className="w-full px-3.5 py-2.5 text-xs bg-[#F1ECE9] border border-[#D7CEC9] focus:border-[#A34257] rounded-xl text-[#4D2F2D] outline-none"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-medium text-[#6E564B] mb-1">Status Kerja</label>
+              <label className="block text-xs font-medium text-[#6D5854] mb-1">Status Kerja</label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as 'Aktif' | 'Cuti')}
-                className="w-full px-3.5 py-2.5 text-xs bg-[#FFF6F9] border border-[#F2DCE4] rounded-xl text-[#4A352A] outline-none"
+                className="w-full px-3.5 py-2.5 text-xs bg-[#F1ECE9] border border-[#D7CEC9] rounded-xl text-[#4D2F2D] outline-none"
               >
                 <option value="Aktif">Aktif</option>
                 <option value="Cuti">Cuti / Nonaktif Sementara</option>
@@ -356,56 +356,56 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6E564B] mb-1">No. HP / WhatsApp</label>
+              <label className="block text-xs font-medium text-[#6D5854] mb-1">No. HP / WhatsApp</label>
               <input
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="0812..."
-                className="w-full px-3.5 py-2.5 text-xs bg-[#FFF6F9] border border-[#F2DCE4] rounded-xl text-[#4A352A] outline-none"
+                className="w-full px-3.5 py-2.5 text-xs bg-[#F1ECE9] border border-[#D7CEC9] rounded-xl text-[#4D2F2D] outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6E564B] mb-1">Lokasi Penempatan</label>
+              <label className="block text-xs font-medium text-[#6D5854] mb-1">Lokasi Penempatan</label>
               <input
                 type="text"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 placeholder="Workshop Pusat"
-                className="w-full px-3.5 py-2.5 text-xs bg-[#FFF6F9] border border-[#F2DCE4] rounded-xl text-[#4A352A] outline-none"
+                className="w-full px-3.5 py-2.5 text-xs bg-[#F1ECE9] border border-[#D7CEC9] rounded-xl text-[#4D2F2D] outline-none"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-[#6E564B] mb-1">Email (Opsional)</label>
+              <label className="block text-xs font-medium text-[#6D5854] mb-1">Email (Opsional)</label>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="nama@brosaccessories.id"
-                className="w-full px-3.5 py-2.5 text-xs bg-[#FFF6F9] border border-[#F2DCE4] rounded-xl text-[#4A352A] outline-none"
+                className="w-full px-3.5 py-2.5 text-xs bg-[#F1ECE9] border border-[#D7CEC9] rounded-xl text-[#4D2F2D] outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#6E564B] mb-1">Catatan / Keahlian</label>
+              <label className="block text-xs font-medium text-[#6D5854] mb-1">Catatan / Keahlian</label>
               <input
                 type="text"
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
                 placeholder="Contoh: Spesialis bros juntai & payet kristal..."
-                className="w-full px-3.5 py-2.5 text-xs bg-[#FFF6F9] border border-[#F2DCE4] rounded-xl text-[#4A352A] outline-none"
+                className="w-full px-3.5 py-2.5 text-xs bg-[#F1ECE9] border border-[#D7CEC9] rounded-xl text-[#4D2F2D] outline-none"
               />
             </div>
           </div>
 
           {/* Login Credentials Section — Only for Owner & Admin Sistem */}
           {isEditingOwner || userRole === 'admin' ? (
-            <div className="p-4 rounded-xl bg-[#FFF6F9] border border-[#C73672]/35 space-y-3">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#C73672]">
+            <div className="p-4 rounded-xl bg-[#F1ECE9] border border-[#A34257]/35 space-y-3">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#A34257]">
                 <KeyRound className="w-4 h-4" />
                 <span>
                   {employeeToEdit?.hasAccount
@@ -416,18 +416,18 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] text-[#6E564B] mb-1">Username Login</label>
+                  <label className="block text-[11px] text-[#6D5854] mb-1">Username Login</label>
                   <input
                     type="text"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     placeholder="Contoh: admin.siti"
-                    className="w-full px-3 py-2 text-xs bg-[#FFFFFF] border border-[#F2DCE4] focus:border-[#C73672] rounded-xl text-[#4A352A] outline-none"
+                    className="w-full px-3 py-2 text-xs bg-[#FAF7F5] border border-[#D7CEC9] focus:border-[#A34257] rounded-xl text-[#4D2F2D] outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] text-[#6E564B] mb-1">
+                  <label className="block text-[11px] text-[#6D5854] mb-1">
                     {employeeToEdit?.hasAccount ? 'Password Baru (Opsional)' : 'Password (Min. 6 karakter)'}
                   </label>
                   <div className="relative">
@@ -436,12 +436,12 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder={employeeToEdit?.hasAccount ? 'Biarkan kosong jika tetap' : 'Minimal 6 karakter'}
-                      className="w-full pl-3 pr-9 py-2 text-xs bg-[#FFFFFF] border border-[#F2DCE4] focus:border-[#C73672] rounded-xl text-[#4A352A] outline-none"
+                      className="w-full pl-3 pr-9 py-2 text-xs bg-[#FAF7F5] border border-[#D7CEC9] focus:border-[#A34257] rounded-xl text-[#4D2F2D] outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#6E564B] hover:text-[#4A352A] cursor-pointer"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#6D5854] hover:text-[#4D2F2D] cursor-pointer"
                     >
                       {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                     </button>
@@ -450,8 +450,8 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
               </div>
             </div>
           ) : (
-            <div className="p-3.5 rounded-xl bg-[#FFF6F9] border border-[#F2DCE4] text-xs text-[#6E564B]">
-              Karyawan divisi <strong className="text-[#4A352A]">Tim Produksi / Konten / Gudang</strong> tidak memiliki akun login aplikasi. Data absensi, produksi, dan tugas karyawan dicatat dan dipantau oleh Owner maupun Admin Sistem.
+            <div className="p-3.5 rounded-xl bg-[#F1ECE9] border border-[#D7CEC9] text-xs text-[#6D5854]">
+              Karyawan divisi <strong className="text-[#4D2F2D]">Tim Produksi / Konten / Gudang</strong> tidak memiliki akun login aplikasi. Data absensi, produksi, dan tugas karyawan dicatat dan dipantau oleh Owner maupun Admin Sistem.
             </div>
           )}
 
@@ -459,14 +459,14 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-medium text-[#6E564B] bg-[#FFF6F9] border border-[#F2DCE4] rounded-xl cursor-pointer"
+              className="px-4 py-2 text-xs font-medium text-[#6D5854] bg-[#F1ECE9] border border-[#D7CEC9] rounded-xl cursor-pointer"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-5 py-2.5 text-xs font-bold text-[#4A352A] bg-[#F07BA6] hover:bg-[#E86D9C] rounded-xl cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+              className="px-5 py-2.5 text-xs font-bold text-[#4D2F2D] bg-[#F2B6C0] hover:bg-[#E89EA9] rounded-xl cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
             >
               <Save className="w-4 h-4" />
               <span>{saving ? 'Menyimpan...' : employeeToEdit ? 'Simpan Perubahan' : 'Simpan Karyawan'}</span>

@@ -357,7 +357,7 @@ export function App() {
   const canSeeProcurement = isManager || currentUser.role === 'gudang';
 
   return (
-    <div className="min-h-screen bg-[#FFF6F9] text-[#4A352A] flex flex-col">
+    <div className="min-h-screen bg-[#E3DEDB] text-[#4D2F2D] flex flex-col">
       <Navbar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -380,7 +380,7 @@ export function App() {
         />
 
         {isLoadingWorkspace && employees.length === 0 ? (
-          <div className="bg-[#FFFFFF] border border-[#F2DCE4] rounded-2xl p-10 text-center text-sm text-[#6E564B]">
+          <div className="bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl p-10 text-center text-sm text-[#6D5854]">
             Memuat data real-time elcraft karyawan...
           </div>
         ) : (
