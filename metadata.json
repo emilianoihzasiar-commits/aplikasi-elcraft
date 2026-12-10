@@ -1,0 +1,6 @@
+{
+  "name": "Bros Kinerja - Bros Accessories",
+  "description": "Aplikasi PWA pemantauan kinerja, absensi GPS & selfie kamera, produksi manik-manik, tugas tim, dan analisis kulakan AI untuk Bros Accessories.",
+  "requestFramePermissions": ["camera", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

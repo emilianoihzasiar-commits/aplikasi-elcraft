@@ -1,0 +1,249 @@
+import React, { useState } from 'react';
+import {
+  BookOpen,
+  LogOut,
+  Menu,
+  Plus,
+  Radio,
+  X,
+} from 'lucide-react';
+import type { AuthUser, UserRole } from '../types';
+import { PWAInstallButton } from './PWAInstallButton';
+import { ElcraftLogo } from './ElcraftLogo';
+
+interface NavbarProps {
+  activeTab: string;
+  setActiveTab: (tab: string) => void;
+  currentUser: AuthUser;
+  realtimeConnected: boolean;
+  offlineQueueCount: number;
+  onOpenAddTask: () => void;
+  onOpenGuide: () => void;
+  onLogout: () => void;
+}
+
+const ROLE_LABELS: Record<UserRole, string> = {
+  owner: 'Owner',
+  admin: 'Admin Sistem',
+  produksi: 'Tim Produksi',
+  konten: 'Tim Konten',
+  gudang: 'Kepala Gudang',
+};
+
+export const Navbar: React.FC<NavbarProps> = ({
+  activeTab,
+  setActiveTab,
+  currentUser,
+  realtimeConnected,
+  offlineQueueCount,
+  onOpenAddTask,
+  onOpenGuide,
+  onLogout,
+}) => {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const isManager = currentUser.role === 'owner' || currentUser.role === 'admin';
+  const canSeeProcurement = isManager || currentUser.role === 'gudang';
+
+  const navItems = [
+    ...(isManager ? [{ id: 'dashboard', label: 'Dashboard' }] : []),
+    { id: 'absensi', label: 'Absensi' },
+    { id: 'produksi', label: 'Produksi' },
+    { id: 'produk', label: 'Produk & Manik' },
+    ...(canSeeProcurement ? [{ id: 'kulakan', label: 'Kulakan AI' }] : []),
+    { id: 'tugas', label: 'Tugas' },
+    { id: 'aktivitas', label: 'Aktivitas' },
+  ];
+
+  return (
+    <header className="sticky top-0 z-40 w-full bg-[#FFF6F9]/95 backdrop-blur-md border-b border-[#F2DCE4]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between gap-4 h-16 sm:h-18">
+          {/* Brand Logo */}
+          <div className="flex items-center gap-2.5 shrink-0">
+            <ElcraftLogo size="md" />
+            <button
+              type="button"
+              onClick={() => setActiveTab(isManager ? 'dashboard' : 'absensi')}
+              className="text-left cursor-pointer group"
+            >
+              <span className="block text-base sm:text-lg font-bold tracking-tight text-[#4A352A] group-hover:text-[#C73672] transition-colors whitespace-nowrap leading-tight">
+                elcraft karyawan
+              </span>
+              <span className="block text-[10px] text-[#6E564B] leading-tight">
+                elcraft aksesoris
+              </span>
+            </button>
+          </div>
+
+          {/* Desktop Nav */}
+          <nav className="hidden lg:flex items-center gap-1 overflow-x-auto">
+            {navItems.map((item) => {
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className={`px-3 py-2 text-xs font-medium rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                    isActive
+                      ? 'text-[#C73672] bg-[#FFFFFF] border border-[#F2DCE4] font-semibold'
+                      : 'text-[#6E564B] hover:text-[#A6285D] hover:bg-[#FFFFFF]/50'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Desktop Right Controls */}
+          <div className="hidden md:flex items-center gap-2.5 shrink-0">
+            <span
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-medium border ${
+                realtimeConnected
+                  ? 'bg-[#24724B]/10 border-[#24724B]/30 text-[#24724B]'
+                  : 'bg-[#9E630B]/10 border-[#9E630B]/30 text-[#9E630B]'
+              }`}
+              title="Status koneksi sinkronisasi real-time"
+            >
+              <Radio className="w-3 h-3" />
+              <span>{realtimeConnected ? 'Live' : 'Sync'}</span>
+              {offlineQueueCount > 0 && <span>({offlineQueueCount})</span>}
+            </span>
+
+            <button
+              type="button"
+              onClick={onOpenGuide}
+              className="p-2 text-[#6E564B] hover:text-[#C73672] bg-[#FFFFFF] border border-[#F2DCE4] rounded-lg cursor-pointer"
+              title="Panduan Pemasangan, Skema RLS & Daftar Uji"
+            >
+              <BookOpen className="w-4 h-4" />
+            </button>
+
+            <PWAInstallButton variant="navbar" />
+
+            {isManager && (
+              <button
+                type="button"
+                onClick={onOpenAddTask}
+                className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#4A352A] bg-[#F07BA6] hover:bg-[#E86D9C] rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Tugas Baru</span>
+              </button>
+            )}
+
+            <div className="flex items-center gap-2 pl-2 border-l border-[#F2DCE4]">
+              <img
+                src={currentUser.avatarUrl}
+                alt={currentUser.name}
+                className="w-8 h-8 rounded-full object-cover ring-2 ring-[#C73672]/70 shrink-0"
+              />
+              <div className="text-left leading-tight max-w-[115px]">
+                <p className="text-xs font-semibold text-[#4A352A] truncate">{currentUser.name}</p>
+                <p className="text-[10px] text-[#C73672] font-medium truncate">
+                  {ROLE_LABELS[currentUser.role]}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onLogout}
+                className="p-2 text-[#6E564B] hover:text-[#B83B44] bg-[#FFFFFF] border border-[#F2DCE4] rounded-lg cursor-pointer"
+                title="Keluar"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Mobile Buttons */}
+          <div className="flex items-center gap-2 lg:hidden">
+            <button
+              type="button"
+              onClick={onOpenGuide}
+              className="p-2 rounded-lg bg-[#FFFFFF] border border-[#F2DCE4] text-[#C73672] cursor-pointer"
+              aria-label="Panduan & Daftar Uji"
+            >
+              <BookOpen className="w-4 h-4" />
+            </button>
+            {isManager && (
+              <button
+                type="button"
+                onClick={onOpenAddTask}
+                className="p-2 text-[#4A352A] bg-[#F07BA6] rounded-lg cursor-pointer"
+                aria-label="Tambah Tugas"
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="p-2 rounded-lg bg-[#FFFFFF] border border-[#F2DCE4] text-[#4A352A] cursor-pointer"
+              aria-label="Menu"
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile Drawer */}
+      {mobileMenuOpen && (
+        <div className="lg:hidden border-b border-[#F2DCE4] bg-[#FFFFFF] px-4 pt-3 pb-5 space-y-2">
+          <div className="flex items-center justify-between pb-3 mb-2 border-b border-[#F2DCE4]">
+            <div className="flex items-center gap-2.5">
+              <img
+                src={currentUser.avatarUrl}
+                alt={currentUser.name}
+                className="w-9 h-9 rounded-full object-cover ring-2 ring-[#C73672]/70"
+              />
+              <div>
+                <p className="text-sm font-semibold text-[#4A352A]">{currentUser.name}</p>
+                <p className="text-xs text-[#C73672]">
+                  {ROLE_LABELS[currentUser.role]} · @{currentUser.username}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onLogout}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#B83B44] bg-[#FFF6F9] border border-[#F2DCE4] rounded-lg cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Keluar</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            {navItems.map((item) => {
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(item.id);
+                    setMobileMenuOpen(false);
+                  }}
+                  className={`px-3.5 py-2.5 rounded-xl text-xs font-semibold text-left ${
+                    isActive
+                      ? 'text-[#4A352A] bg-[#F07BA6]'
+                      : 'text-[#3B261D] bg-[#FFF6F9] border border-[#F2DCE4]'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="pt-2 border-t border-[#F2DCE4]">
+            <PWAInstallButton variant="mobile" />
+          </div>
+        </div>
+      )}
+    </header>
+  );
+};
