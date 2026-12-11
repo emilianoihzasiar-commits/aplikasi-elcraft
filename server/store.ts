@@ -5,6 +5,7 @@ import type {
   ActivityItem,
   AttendanceRecord,
   BeadIngredient,
+  DriveSyncMeta,
   Employee,
   ProductMaster,
   ProductionRecord,
@@ -22,6 +23,10 @@ import {
   initialTasks,
 } from '../src/data/mockData.ts';
 
+export const DEFAULT_DRIVE_TARGET_EMAIL = 'leoiainjember15@gmail.com';
+export const DEFAULT_DRIVE_FOLDER_NAME = 'elcraft karyawan Server';
+export const DEFAULT_DRIVE_FILE_NAME = 'elcraft-karyawan-central-db.json';
+
 export interface StoredEmployee extends Employee {
   passwordHash?: string;
 }
@@ -34,6 +39,7 @@ export interface WorkspaceStoreData {
   production: ProductionRecord[];
   tasks: Task[];
   activities: ActivityItem[];
+  driveSyncMeta?: DriveSyncMeta;
 }
 
 const DATA_DIR = path.resolve(process.cwd(), 'server', 'data');
@@ -59,6 +65,20 @@ export function checkAiRateLimit(userId: string, maxRequests = 30, windowMs = 60
   return true;
 }
 
+export function createDefaultDriveSyncMeta(partial?: Partial<DriveSyncMeta>): DriveSyncMeta {
+  return {
+    targetEmail: DEFAULT_DRIVE_TARGET_EMAIL,
+    folderName: partial?.folderName || DEFAULT_DRIVE_FOLDER_NAME,
+    fileName: partial?.fileName || DEFAULT_DRIVE_FILE_NAME,
+    ...(partial?.connectedEmail ? { connectedEmail: partial.connectedEmail } : {}),
+    ...(partial?.folderId ? { folderId: partial.folderId } : {}),
+    ...(partial?.fileId ? { fileId: partial.fileId } : {}),
+    ...(partial?.lastSyncedAt ? { lastSyncedAt: partial.lastSyncedAt } : {}),
+    ...(partial?.lastDirection ? { lastDirection: partial.lastDirection } : {}),
+    ...(partial?.lastSyncedBy ? { lastSyncedBy: partial.lastSyncedBy } : {}),
+  };
+}
+
 function createDefaultStore(): WorkspaceStoreData {
   return {
     employees: initialEmployees.map((e) => ({ ...e })),
@@ -71,6 +91,7 @@ function createDefaultStore(): WorkspaceStoreData {
     production: initialProduction.map((pr) => ({ ...pr })),
     tasks: initialTasks.map((t) => ({ ...t })),
     activities: initialActivities.map((act) => ({ ...act })),
+    driveSyncMeta: createDefaultDriveSyncMeta(),
   };
 }
 
@@ -91,20 +112,131 @@ function ensureStoreExists(): WorkspaceStoreData {
   try {
     const raw = fs.readFileSync(STORE_FILE, 'utf-8');
     const parsed = JSON.parse(raw) as Partial<WorkspaceStoreData>;
+    const initialById = new Map(initialProducts.map((p) => [p.id, p]));
+    const products = Array.isArray(parsed.products)
+      ? parsed.products.map((p) => {
+          const seed = initialById.get(p.id);
+          return {
+            ...p,
+            hargaCoret: p.hargaCoret ?? seed?.hargaCoret ?? 0,
+            hargaFinalShopee: p.hargaFinalShopee ?? seed?.hargaFinalShopee ?? 0,
+          };
+        })
+      : [];
+    const seedDeptById: Record<string, string> = {
+      'emp-anis': 'Bros (Sarangan & Lem)',
+      'emp-budi': 'Gelang',
+      'emp-dewi': 'Kalung',
+      'emp-rudi': 'Karyawan Lain-lain',
+    };
+    const legacyDefaultDepts = new Set([
+      'Tim Produksi',
+      'Tim Konten',
+      'Kepala Gudang',
+      'Kelompok 1',
+      'Kelompok 2',
+      'Kelompok 3',
+    ]);
+    const employees = Array.isArray(parsed.employees)
+      ? parsed.employees.map((e) => {
+          const mapped = seedDeptById[e.id];
+          if (mapped && legacyDefaultDepts.has(e.department)) {
+            return { ...e, department: mapped };
+          }
+          return e;
+        })
+      : [];
     return {
-      employees: Array.isArray(parsed.employees) ? parsed.employees : [],
+      employees,
       workLocation: parsed.workLocation ? parsed.workLocation : { ...defaultWorkLocation },
       attendance: Array.isArray(parsed.attendance) ? parsed.attendance : [],
-      products: Array.isArray(parsed.products) ? parsed.products : [],
+      products,
       production: Array.isArray(parsed.production) ? parsed.production : [],
       tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
       activities: Array.isArray(parsed.activities) ? parsed.activities : [],
+      driveSyncMeta: createDefaultDriveSyncMeta(parsed.driveSyncMeta),
     };
   } catch {
     const fallback = createDefaultStore();
     saveStore(fallback);
     return fallback;
   }
+}
+
+export function validateAndSanitizeWorkspaceSnapshot(
+  raw: unknown,
+  currentStore: WorkspaceStoreData
+): WorkspaceStoreData | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const parsed = raw as Partial<WorkspaceStoreData>;
+  if (
+    !Array.isArray(parsed.employees) ||
+    !Array.isArray(parsed.products) ||
+    !Array.isArray(parsed.production) ||
+    !Array.isArray(parsed.attendance) ||
+    !Array.isArray(parsed.tasks)
+  ) {
+    return null;
+  }
+
+  const currentPasswordHashes = new Map<string, string>();
+  for (const emp of currentStore.employees) {
+    if (emp.passwordHash) {
+      currentPasswordHashes.set(emp.id, emp.passwordHash);
+    }
+  }
+
+  const sanitizedEmployees: StoredEmployee[] = parsed.employees
+    .filter((e): e is StoredEmployee => Boolean(e && typeof e === 'object' && e.id && e.name))
+    .map((e) => ({
+      ...e,
+      passwordHash: e.passwordHash || currentPasswordHashes.get(e.id),
+    }));
+
+  if (sanitizedEmployees.length === 0) {
+    return null;
+  }
+
+  // Ensure active owner/admin credentials from current session are never accidentally dropped
+  const hasOwnerOrAdminWithLogin = sanitizedEmployees.some(
+    (e) =>
+      e.hasAccount &&
+      e.accountStatus === 'active' &&
+      (e.userRole === 'owner' || e.userRole === 'admin') &&
+      Boolean(e.passwordHash)
+  );
+  if (!hasOwnerOrAdminWithLogin) {
+    for (const currEmp of currentStore.employees) {
+      if (
+        currEmp.hasAccount &&
+        currEmp.accountStatus === 'active' &&
+        (currEmp.userRole === 'owner' || currEmp.userRole === 'admin') &&
+        currEmp.passwordHash &&
+        !sanitizedEmployees.some((s) => s.id === currEmp.id)
+      ) {
+        sanitizedEmployees.unshift({ ...currEmp });
+      }
+    }
+  }
+
+  return {
+    employees: sanitizedEmployees,
+    workLocation:
+      parsed.workLocation &&
+      typeof parsed.workLocation.latitude === 'number' &&
+      typeof parsed.workLocation.longitude === 'number'
+        ? parsed.workLocation
+        : currentStore.workLocation,
+    attendance: parsed.attendance,
+    products: parsed.products,
+    production: parsed.production,
+    tasks: parsed.tasks,
+    activities: Array.isArray(parsed.activities) ? parsed.activities : [],
+    driveSyncMeta: createDefaultDriveSyncMeta({
+      ...currentStore.driveSyncMeta,
+      ...parsed.driveSyncMeta,
+    }),
+  };
 }
 
 export function loadStore(): WorkspaceStoreData {

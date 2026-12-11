@@ -22,13 +22,15 @@ import {
   Users,
   XCircle,
 } from 'lucide-react';
-import type {
-  AttendanceRecord,
-  AuthUser,
-  Employee,
-  ProductionRecord,
-  Task,
-  UserRole,
+import {
+  EMPLOYEE_GROUPS,
+  type AttendanceRecord,
+  type AuthUser,
+  type DriveSyncMeta,
+  type Employee,
+  type ProductionRecord,
+  type Task,
+  type UserRole,
 } from '../types';
 import { formatRupiah } from '../utils/periodFilter';
 import {
@@ -38,6 +40,7 @@ import {
   exportSingleEmployeeExcel,
 } from '../utils/brosExportImport';
 import { EmployeeFormModal } from './EmployeeFormModal';
+import { GoogleDriveServerPanel } from './GoogleDriveServerPanel';
 
 interface OwnerDashboardProps {
   currentUser: AuthUser;
@@ -46,6 +49,10 @@ interface OwnerDashboardProps {
   attendance: AttendanceRecord[];
   production: ProductionRecord[];
   tasks: Task[];
+  driveSyncMeta: DriveSyncMeta | null;
+  onDriveSyncMetaUpdated: (meta: DriveSyncMeta) => void;
+  onWorkspaceRestored: () => Promise<void>;
+  onOpenCalendar?: () => void;
   onSelectEmployee: (emp: Employee) => void;
   onEmployeesUpdated: (employees: Employee[]) => void;
   onTasksUpdated: (tasks: Task[]) => void;
@@ -69,6 +76,10 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
   attendance,
   production,
   tasks,
+  driveSyncMeta,
+  onDriveSyncMetaUpdated,
+  onWorkspaceRestored,
+  onOpenCalendar,
   onSelectEmployee,
   onEmployeesUpdated,
   onTasksUpdated,
@@ -170,11 +181,11 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
   }, [production]);
 
   const departmentOptions = useMemo(() => {
-    const set = new Set<string>();
+    const set = new Set<string>(EMPLOYEE_GROUPS);
     for (const e of activeEmployees) {
       if (e.department?.trim()) set.add(e.department.trim());
     }
-    return Array.from(set).sort((a, b) => a.localeCompare(b, 'id'));
+    return Array.from(set);
   }, [activeEmployees]);
 
   const filteredEmployeeStats = useMemo(() => {
@@ -368,6 +379,17 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
           </p>
         </div>
       </div>
+
+      {/* Google Drive Central Server Sync (leoiainjember15@gmail.com) */}
+      {isManager && (
+        <GoogleDriveServerPanel
+          authToken={authToken}
+          driveSyncMeta={driveSyncMeta}
+          onDriveSyncMetaUpdated={onDriveSyncMetaUpdated}
+          onWorkspaceRestored={onWorkspaceRestored}
+          onOpenCalendar={onOpenCalendar}
+        />
+      )}
 
       {/* Pending Approvals Alert */}
       {isManager && pendingEmployees.length > 0 && (

@@ -16,13 +16,14 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import type {
-  AiImportRow,
-  AuthUser,
-  Employee,
-  ProductCategory,
-  ProductMaster,
-  ProductionRecord,
+import {
+  EMPLOYEE_GROUPS,
+  type AiImportRow,
+  type AuthUser,
+  type Employee,
+  type ProductCategory,
+  type ProductMaster,
+  type ProductionRecord,
 } from '../types';
 import { compressImageFileToDataUrl, formatRupiah, getLocalDateStr } from '../utils/periodFilter';
 import {
@@ -408,7 +409,7 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
           ...row,
           matchedEmployeeId: matchedEmp?.id,
           matchedProductId: matchedProd?.id,
-          department: row.department || matchedEmp?.department || 'Kelompok 1',
+          department: row.department || matchedEmp?.department || 'Bros (Sarangan & Lem)',
           category: matchedProd ? matchedProd.category : row.category,
           resolvedTotalJasa,
           resolvedTotalNilai,
@@ -485,7 +486,7 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
           rows: excelRows.map((r) => ({
             employeeId: r.matchedEmployeeId,
             employeeName: r.employeeName,
-            department: r.department || 'Tim Produksi',
+            department: r.department || 'Bros (Sarangan & Lem)',
             productId: r.matchedProductId,
             productName: r.productName,
             category: r.category,
@@ -615,8 +616,7 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                 >
                   {products.map((prod) => (
                     <option key={prod.id} value={prod.id}>
-                      [{prod.category}] {prod.name} — Jasa {formatRupiah(prod.jasaPerPcs)} / Jual{' '}
-                      {formatRupiah(prod.nilaiJualPerPcs)}
+                      {prod.name}
                     </option>
                   ))}
                 </select>
@@ -1079,13 +1079,19 @@ export const ProductionPanel: React.FC<ProductionPanelProps> = ({
                           </div>
                           <input
                             type="text"
+                            list="bros-team-groups-preview"
                             value={r.department}
                             onChange={(e) =>
                               handleUpdateExcelRow(r.rowId, { department: e.target.value })
                             }
                             placeholder="Kelompok..."
-                            className="w-36 px-2 py-0.5 text-[11px] bg-[#F1ECE9] border border-[#D7CEC9] rounded text-[#6D5854]"
+                            className="w-40 px-2 py-0.5 text-[11px] bg-[#F1ECE9] border border-[#D7CEC9] rounded text-[#6D5854]"
                           />
+                          <datalist id="bros-team-groups-preview">
+                            {EMPLOYEE_GROUPS.map((g) => (
+                              <option key={g} value={g} />
+                            ))}
+                          </datalist>
                         </td>
                         <td className="py-2 px-3 space-y-1">
                           <div className="flex items-center gap-1.5">

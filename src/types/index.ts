@@ -3,6 +3,15 @@ export type AccountStatus = 'active' | 'pending' | 'rejected';
 
 export type ProductCategory = 'Bros' | 'Cincin' | 'Gelang' | 'Kalung' | 'Lainnya';
 
+export const EMPLOYEE_GROUPS = [
+  'Bros (Sarangan & Lem)',
+  'Gelang',
+  'Kalung',
+  'Karyawan Lain-lain',
+] as const;
+
+export type EmployeeGroup = (typeof EMPLOYEE_GROUPS)[number];
+
 export type TaskStatus = 'selesai' | 'proses' | 'terlambat';
 export type TaskPriority = 'Low' | 'Medium' | 'High';
 
@@ -96,6 +105,8 @@ export interface ProductMaster {
   category: ProductCategory;
   jasaPerPcs: number;
   nilaiJualPerPcs: number;
+  hargaCoret?: number;
+  hargaFinalShopee?: number;
   biayaBahanPerPcs: number;
   beads: BeadIngredient[];
   updatedAt: string;
@@ -205,3 +216,29 @@ export interface PerformancePeriod {
   delayed: number;
   rate: number;
 }
+
+export interface DriveSyncMeta {
+  targetEmail: string;
+  connectedEmail?: string;
+  folderId?: string;
+  folderName?: string;
+  fileId?: string;
+  fileName?: string;
+  lastSyncedAt?: string;
+  lastDirection?: 'push' | 'pull';
+  lastSyncedBy?: string;
+}
+
+export interface GoogleCalendarEvent {
+  id: string;
+  summary: string;
+  description?: string;
+  location?: string;
+  htmlLink?: string;
+  status?: string;
+  allDay: boolean;
+  start: string;
+  end: string;
+}
+
+

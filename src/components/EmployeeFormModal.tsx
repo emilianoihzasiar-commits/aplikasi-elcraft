@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Camera, Eye, EyeOff, KeyRound, Save, UserPlus, X } from 'lucide-react';
-import type { Employee, Task, UserRole } from '../types';
+import { EMPLOYEE_GROUPS, type Employee, type Task, type UserRole } from '../types';
 import { compressImageFileToDataUrl } from '../utils/periodFilter';
 
 interface EmployeeFormModalProps {
@@ -72,7 +72,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
     } else {
       setName('');
       setUserRole('produksi');
-      setDepartment('');
+      setDepartment('Bros (Sarangan & Lem)');
       setJobTitle('');
       setTenure('');
       setPerformanceNote('');
@@ -279,7 +279,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
                 type="text"
                 value={jobTitle}
                 onChange={(e) => setJobTitle(e.target.value)}
-                placeholder="Contoh: Perajin Bros Senior"
+                placeholder="Contoh: Sarangan & Lem / Tukang WiFi / Kurir"
                 className="w-full px-3.5 py-2.5 text-xs bg-[#F1ECE9] border border-[#D7CEC9] focus:border-[#A34257] rounded-xl text-[#4D2F2D] outline-none"
               />
             </div>
@@ -297,24 +297,22 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
 
             <div>
               <label className="block text-xs font-medium text-[#6D5854] mb-1">Kelompok / Tim</label>
-              <input
-                type="text"
-                list="bros-team-groups"
+              <select
                 value={department}
                 onChange={(e) => setDepartment(e.target.value)}
-                placeholder="Mis. Kelompok 1"
                 className="w-full px-3.5 py-2.5 text-xs bg-[#F1ECE9] border border-[#D7CEC9] focus:border-[#A34257] rounded-xl text-[#4D2F2D] outline-none"
-              />
-              <datalist id="bros-team-groups">
-                <option value="Kelompok 1" />
-                <option value="Kelompok 2" />
-                <option value="Kelompok 3" />
-                <option value="Kelompok 4" />
-                <option value="Kelompok 5" />
-                <option value="Tim Produksi" />
-                <option value="Tim Konten" />
-                <option value="Kepala Gudang" />
-              </datalist>
+              >
+                {EMPLOYEE_GROUPS.map((group) => (
+                  <option key={group} value={group}>
+                    {group === 'Karyawan Lain-lain'
+                      ? 'Karyawan Lain-lain (WiFi, Listrik, Perbaikan, Kurir, dll)'
+                      : group}
+                  </option>
+                ))}
+                {department && !EMPLOYEE_GROUPS.includes(department as (typeof EMPLOYEE_GROUPS)[number]) && (
+                  <option value={department}>{department}</option>
+                )}
+              </select>
             </div>
           </div>
 

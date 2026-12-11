@@ -3,6 +3,7 @@ import type {
   ActivityItem,
   AttendanceRecord,
   AuthUser,
+  DriveSyncMeta,
   Employee,
   PeriodFilter,
   ProductMaster,
@@ -27,6 +28,7 @@ import { ProductionPanel } from './components/ProductionPanel';
 import { ProductsMasterPanel } from './components/ProductsMasterPanel';
 import { ProcurementAiPanel } from './components/ProcurementAiPanel';
 import { TaskBoard } from './components/TaskBoard';
+import { GoogleCalendarPanel } from './components/GoogleCalendarPanel';
 import { ActivityFeed } from './components/ActivityFeed';
 import { AddTaskModal } from './components/AddTaskModal';
 import { EmployeeDetailModal } from './components/EmployeeDetailModal';
@@ -67,6 +69,7 @@ export function App() {
   const [production, setProduction] = useState<ProductionRecord[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [activities, setActivities] = useState<ActivityItem[]>([]);
+  const [driveSyncMeta, setDriveSyncMeta] = useState<DriveSyncMeta | null>(null);
   const [offlineQueue, setOfflineQueue] = useState<QueuedAttendancePayload[]>(readOfflineQueue);
 
   const [period, setPeriod] = useState<PeriodFilter>({
@@ -108,6 +111,7 @@ export function App() {
       setProduction(data.production || []);
       setTasks(data.tasks || []);
       setActivities(data.activities || []);
+      if (data.driveSyncMeta) setDriveSyncMeta(data.driveSyncMeta);
     } finally {
       setIsLoadingWorkspace(false);
     }
@@ -139,6 +143,7 @@ export function App() {
     setProduction([]);
     setTasks([]);
     setActivities([]);
+    setDriveSyncMeta(null);
   };
 
   // Real-time Server-Sent Events subscription
@@ -393,6 +398,12 @@ export function App() {
                 attendance={filteredAttendance}
                 production={filteredProduction}
                 tasks={filteredTasks}
+                driveSyncMeta={driveSyncMeta}
+                onDriveSyncMetaUpdated={setDriveSyncMeta}
+                onWorkspaceRestored={async () => {
+                  await fetchWorkspace(authToken);
+                }}
+                onOpenCalendar={() => setActiveTab('kalender')}
                 onSelectEmployee={setSelectedEmployee}
                 onEmployeesUpdated={(updated) => {
                   setEmployees(updated);
@@ -473,6 +484,16 @@ export function App() {
                 onAddTaskClick={() => openAddTaskModal()}
                 onUpdateTask={handleUpdateTask}
                 onDeleteTask={handleDeleteTask}
+              />
+            )}
+
+            {activeTab === 'kalender' && isManager && (
+              <GoogleCalendarPanel
+                authToken={authToken}
+                tasks={tasks}
+                onActivityLogged={async () => {
+                  await fetchWorkspace(authToken);
+                }}
               />
             )}
 

@@ -52,6 +52,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     { id: 'produk', label: 'Produk & Manik' },
     ...(canSeeProcurement ? [{ id: 'kulakan', label: 'Kulakan AI' }] : []),
     { id: 'tugas', label: 'Tugas' },
+    ...(isManager ? [{ id: 'kalender', label: 'Kalender' }] : []),
     { id: 'aktivitas', label: 'Aktivitas' },
   ];
 
@@ -159,14 +160,6 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {/* Mobile Buttons */}
           <div className="flex items-center gap-2 lg:hidden">
-            <button
-              type="button"
-              onClick={onOpenGuide}
-              className="p-2 rounded-lg bg-[#FAF7F5] border border-[#D7CEC9] text-[#A34257] cursor-pointer"
-              aria-label="Panduan & Daftar Uji"
-            >
-              <BookOpen className="w-4 h-4" />
-            </button>
             {isManager && (
               <button
                 type="button"

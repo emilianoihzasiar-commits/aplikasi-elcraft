@@ -10,7 +10,11 @@ import {
   checkAiRateLimit,
   computeBeadCostPerPcs,
   constantTimeCompareStrings,
+  createDefaultDriveSyncMeta,
   createSessionToken,
+  DEFAULT_DRIVE_FILE_NAME,
+  DEFAULT_DRIVE_FOLDER_NAME,
+  DEFAULT_DRIVE_TARGET_EMAIL,
   getEnvAdminSetupCode,
   hashPassword,
   isValidMediaCategory,
@@ -19,17 +23,19 @@ import {
   savePhotoToObjectStorage,
   saveStore,
   toPublicEmployee,
+  validateAndSanitizeWorkspaceSnapshot,
   verifyMediaSignature,
   verifyPassword,
   verifySessionToken,
 } from './server/store.ts';
-import type { StoredEmployee, TokenPayload } from './server/store.ts';
+import type { StoredEmployee, TokenPayload, WorkspaceStoreData } from './server/store.ts';
 import type {
   AiImportRow,
   AttendanceRecord,
   AttendanceType,
   AuthUser,
   BeadIngredient,
+  GoogleCalendarEvent,
   ProductCategory,
   ProductMaster,
   ProductionRecord,
@@ -440,6 +446,7 @@ async function startServer() {
       production: visibleProduction,
       tasks: visibleTasks,
       activities: store.activities.slice(0, 60),
+      driveSyncMeta: createDefaultDriveSyncMeta(store.driveSyncMeta),
     });
   });
 
@@ -1092,6 +1099,8 @@ async function startServer() {
         : normalizeCategory(req.body?.category);
       const jasaPerPcs = Math.max(0, Math.round(Number(req.body?.jasaPerPcs) || 0));
       const nilaiJualPerPcs = Math.max(0, Math.round(Number(req.body?.nilaiJualPerPcs) || 0));
+      const hargaCoret = Math.max(0, Math.round(Number(req.body?.hargaCoret) || 0));
+      const hargaFinalShopee = Math.max(0, Math.round(Number(req.body?.hargaFinalShopee) || 0));
 
       if (!name) {
         res.status(400).json({ error: 'Nama produk wajib diisi.' });
@@ -1124,6 +1133,8 @@ async function startServer() {
         category,
         jasaPerPcs,
         nilaiJualPerPcs,
+        hargaCoret,
+        hargaFinalShopee,
         biayaBahanPerPcs: computeBeadCostPerPcs(beads),
         beads,
         updatedAt: new Date().toISOString(),
@@ -1174,6 +1185,14 @@ async function startServer() {
         req.body?.nilaiJualPerPcs !== undefined
           ? Math.max(0, Math.round(Number(req.body.nilaiJualPerPcs) || 0))
           : existing.nilaiJualPerPcs;
+      const hargaCoret =
+        req.body?.hargaCoret !== undefined
+          ? Math.max(0, Math.round(Number(req.body.hargaCoret) || 0))
+          : existing.hargaCoret ?? 0;
+      const hargaFinalShopee =
+        req.body?.hargaFinalShopee !== undefined
+          ? Math.max(0, Math.round(Number(req.body.hargaFinalShopee) || 0))
+          : existing.hargaFinalShopee ?? 0;
 
       const beads: BeadIngredient[] = Array.isArray(req.body?.beads)
         ? req.body.beads
@@ -1203,6 +1222,8 @@ async function startServer() {
         category,
         jasaPerPcs,
         nilaiJualPerPcs,
+        hargaCoret,
+        hargaFinalShopee,
         beads,
         biayaBahanPerPcs: computeBeadCostPerPcs(beads),
         updatedAt: new Date().toISOString(),
@@ -1257,10 +1278,13 @@ async function startServer() {
         const name = sanitizeText(r.name, 100);
         if (!name) continue;
 
-        const sku = sanitizeText(r.sku, 32) || `BRS-${100 + store.products.length + upserted}`;
-        const category = normalizeCategory(r.category);
+        const providedSku = sanitizeText(r.sku, 32);
+        const sku = providedSku || `PRD-${100 + store.products.length + upserted + 1}`;
+        const category = r.category ? normalizeCategory(r.category) : normalizeCategory(name);
         const jasaPerPcs = Math.max(0, Math.round(Number(r.jasaPerPcs) || 0));
         const nilaiJualPerPcs = Math.max(0, Math.round(Number(r.nilaiJualPerPcs) || 0));
+        const hargaCoret = Math.max(0, Math.round(Number(r.hargaCoret) || 0));
+        const hargaFinalShopee = Math.max(0, Math.round(Number(r.hargaFinalShopee) || 0));
 
         const rawBeads = Array.isArray(r.beads) ? r.beads.slice(0, 30) : [];
         const beads: BeadIngredient[] = rawBeads
@@ -1283,15 +1307,17 @@ async function startServer() {
 
         const existing = store.products.find(
           (p) =>
-            p.sku.toLowerCase() === sku.toLowerCase() ||
+            (providedSku && p.sku.toLowerCase() === providedSku.toLowerCase()) ||
             p.name.toLowerCase() === name.toLowerCase()
         );
 
         if (existing) {
           existing.name = name;
-          existing.category = category;
+          if (r.category) existing.category = category;
           existing.jasaPerPcs = jasaPerPcs;
           existing.nilaiJualPerPcs = nilaiJualPerPcs;
+          existing.hargaCoret = hargaCoret;
+          existing.hargaFinalShopee = hargaFinalShopee;
           if (beads.length > 0) {
             existing.beads = beads;
             existing.biayaBahanPerPcs = computeBeadCostPerPcs(beads);
@@ -1305,6 +1331,8 @@ async function startServer() {
             category,
             jasaPerPcs,
             nilaiJualPerPcs,
+            hargaCoret,
+            hargaFinalShopee,
             beads,
             biayaBahanPerPcs: computeBeadCostPerPcs(beads),
             updatedAt: new Date().toISOString(),
@@ -1465,7 +1493,7 @@ async function startServer() {
         // 1. Resolve or auto-create Employee (Owner / Admin only for other employees)
         const targetEmpId = isManager ? sanitizeText(r.employeeId, 64) : selfEmp.id;
         const rawEmpName = sanitizeText(r.employeeName, 64);
-        const customDept = sanitizeText(r.department, 64) || 'Tim Produksi';
+        const customDept = sanitizeText(r.department, 64) || 'Bros (Sarangan & Lem)';
 
         let employee =
           store.employees.find((e) => e.id === targetEmpId) ||
@@ -2060,6 +2088,870 @@ ${usageSummaryText}`,
       broadcastRealtimeUpdate('task-deleted');
 
       res.json({ removed, activities: store.activities.slice(0, 60) });
+    }
+  );
+
+  // =========================================================================
+  // Google Drive Central Server Sync (leoiainjember15@gmail.com)
+  // =========================================================================
+  const extractDriveAccessToken = (req: Request): string => {
+    const rawGoogle = req.headers['x-google-access-token'];
+    if (typeof rawGoogle === 'string' && rawGoogle.trim()) {
+      return rawGoogle.trim();
+    }
+    const raw = req.headers['x-drive-access-token'];
+    return typeof raw === 'string' ? raw.trim() : '';
+  };
+
+  interface DriveUserInfo {
+    displayName?: string;
+    emailAddress?: string;
+    photoLink?: string;
+  }
+
+  interface DriveFileSummary {
+    id: string;
+    name: string;
+    modifiedTime?: string;
+    webViewLink?: string;
+    parents?: string[];
+  }
+
+  async function driveFetchJson<T>(
+    url: string,
+    driveToken: string,
+    init?: RequestInit
+  ): Promise<{ ok: boolean; status: number; data?: T; errorMessage?: string }> {
+    const res = await fetch(url, {
+      ...init,
+      headers: {
+        Authorization: `Bearer ${driveToken}`,
+        ...(init?.headers || {}),
+      },
+    });
+    if (!res.ok) {
+      let errorMessage = `Google Drive HTTP ${res.status}`;
+      try {
+        const errJson = (await res.json()) as { error?: { message?: string } };
+        if (errJson?.error?.message) {
+          errorMessage = errJson.error.message;
+        }
+      } catch {
+        // ignore parse error
+      }
+      return { ok: false, status: res.status, errorMessage };
+    }
+    const data = (await res.json()) as T;
+    return { ok: true, status: res.status, data };
+  }
+
+  async function verifyDriveTokenAndUser(driveToken: string): Promise<{
+    ok: boolean;
+    status: number;
+    user?: DriveUserInfo;
+    errorMessage?: string;
+  }> {
+    const res = await driveFetchJson<{ user?: DriveUserInfo }>(
+      'https://www.googleapis.com/drive/v3/about?fields=user(displayName,emailAddress,photoLink)',
+      driveToken
+    );
+    if (!res.ok) {
+      return { ok: false, status: res.status, errorMessage: res.errorMessage };
+    }
+    return { ok: true, status: 200, user: res.data?.user };
+  }
+
+  async function findCentralFolder(
+    driveToken: string,
+    preferredFolderId?: string
+  ): Promise<DriveFileSummary | null> {
+    if (preferredFolderId) {
+      const check = await driveFetchJson<DriveFileSummary & { trashed?: boolean }>(
+        `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(preferredFolderId)}?fields=id,name,trashed`,
+        driveToken
+      );
+      if (check.ok && check.data && !check.data.trashed) {
+        return check.data;
+      }
+    }
+
+    const q = encodeURIComponent(
+      `name = '${DEFAULT_DRIVE_FOLDER_NAME}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`
+    );
+    const listRes = await driveFetchJson<{ files?: DriveFileSummary[] }>(
+      `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)&orderBy=modifiedTime desc&pageSize=5`,
+      driveToken
+    );
+    if (listRes.ok && listRes.data?.files && listRes.data.files.length > 0) {
+      return listRes.data.files[0];
+    }
+    return null;
+  }
+
+  async function findOrCreateCentralFolder(
+    driveToken: string,
+    preferredFolderId?: string
+  ): Promise<DriveFileSummary> {
+    const existing = await findCentralFolder(driveToken, preferredFolderId);
+    if (existing) return existing;
+
+    const created = await driveFetchJson<DriveFileSummary>(
+      'https://www.googleapis.com/drive/v3/files?fields=id,name,modifiedTime',
+      driveToken,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: DEFAULT_DRIVE_FOLDER_NAME,
+          mimeType: 'application/vnd.google-apps.folder',
+        }),
+      }
+    );
+    if (!created.ok || !created.data) {
+      throw new Error(created.errorMessage || 'Gagal membuat folder server di Google Drive.');
+    }
+    return created.data;
+  }
+
+  async function findCentralDbFile(
+    driveToken: string,
+    preferredFileId?: string,
+    folderId?: string
+  ): Promise<DriveFileSummary | null> {
+    if (preferredFileId) {
+      const check = await driveFetchJson<DriveFileSummary & { trashed?: boolean }>(
+        `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(preferredFileId)}?fields=id,name,modifiedTime,webViewLink,parents,trashed`,
+        driveToken
+      );
+      if (check.ok && check.data && !check.data.trashed) {
+        return check.data;
+      }
+    }
+
+    const safeFolderId = folderId && /^[a-zA-Z0-9_-]+$/.test(folderId) ? folderId : '';
+    const parentClause = safeFolderId ? `'${safeFolderId}' in parents and ` : '';
+    const q = encodeURIComponent(
+      `${parentClause}name = '${DEFAULT_DRIVE_FILE_NAME}' and trashed = false`
+    );
+    const listRes = await driveFetchJson<{ files?: DriveFileSummary[] }>(
+      `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime,webViewLink,parents)&orderBy=modifiedTime desc&pageSize=5`,
+      driveToken
+    );
+    if (listRes.ok && listRes.data?.files && listRes.data.files.length > 0) {
+      return listRes.data.files[0];
+    }
+    return null;
+  }
+
+  function buildDriveMultipartRelatedBody(
+    metadata: Record<string, unknown>,
+    jsonContent: string
+  ): { boundary: string; body: string } {
+    const boundary = `elcraft_drive_boundary_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const body =
+      `--${boundary}\r\n` +
+      'Content-Type: application/json; charset=UTF-8\r\n\r\n' +
+      `${JSON.stringify(metadata)}\r\n` +
+      `--${boundary}\r\n` +
+      'Content-Type: application/json; charset=UTF-8\r\n\r\n' +
+      `${jsonContent}\r\n` +
+      `--${boundary}--`;
+    return { boundary, body };
+  }
+
+  app.get(
+    '/api/drive/status',
+    requireAuth,
+    requireRoles(['owner', 'admin']),
+    async (req: AuthenticatedRequest, res: Response) => {
+      const store = loadStore();
+      const meta = createDefaultDriveSyncMeta(store.driveSyncMeta);
+      const driveToken = extractDriveAccessToken(req);
+
+      if (!driveToken) {
+        res.json({
+          driveSyncMeta: meta,
+          needsAuth: true,
+          connectedUser: null,
+          isTargetEmailMatch: false,
+          remoteFile: null,
+        });
+        return;
+      }
+
+      const authCheck = await verifyDriveTokenAndUser(driveToken);
+      if (!authCheck.ok) {
+        res.json({
+          driveSyncMeta: meta,
+          needsAuth: authCheck.status === 401 || authCheck.status === 403,
+          connectedUser: null,
+          isTargetEmailMatch: false,
+          remoteFile: null,
+          error: authCheck.errorMessage,
+        });
+        return;
+      }
+
+      const email = authCheck.user?.emailAddress?.toLowerCase() || '';
+      const isTargetEmailMatch = email === DEFAULT_DRIVE_TARGET_EMAIL.toLowerCase();
+      const folder = await findCentralFolder(driveToken, meta.folderId);
+      const remoteFile = await findCentralDbFile(driveToken, meta.fileId, folder?.id);
+
+      res.json({
+        driveSyncMeta: meta,
+        needsAuth: false,
+        connectedUser: authCheck.user || null,
+        isTargetEmailMatch,
+        remoteFile,
+      });
+    }
+  );
+
+  app.post(
+    '/api/drive/push',
+    requireAuth,
+    requireRoles(['owner', 'admin']),
+    async (req: AuthenticatedRequest, res: Response) => {
+      const driveToken = extractDriveAccessToken(req);
+      if (!driveToken) {
+        res.status(401).json({
+          error: 'Sesi Google Drive belum aktif. Silakan masuk dengan akun Google terlebih dahulu.',
+          needsAuth: true,
+        });
+        return;
+      }
+
+      const authCheck = await verifyDriveTokenAndUser(driveToken);
+      if (!authCheck.ok) {
+        res.status(authCheck.status === 401 || authCheck.status === 403 ? 401 : 502).json({
+          error:
+            authCheck.status === 401 || authCheck.status === 403
+              ? 'Token Google Drive kedaluwarsa atau ditolak. Silakan masuk ulang dengan Google.'
+              : authCheck.errorMessage || 'Gagal memeriksa akun Google Drive.',
+          needsAuth: authCheck.status === 401 || authCheck.status === 403,
+        });
+        return;
+      }
+
+      const connectedEmail = authCheck.user?.emailAddress || '';
+      const store = loadStore();
+      const actor = store.employees.find((e) => e.id === req.authUser!.userId);
+      const prevMeta = createDefaultDriveSyncMeta(store.driveSyncMeta);
+
+      try {
+        const folder = await findOrCreateCentralFolder(driveToken, prevMeta.folderId);
+        const existingFile = await findCentralDbFile(driveToken, prevMeta.fileId, folder.id);
+        const syncedAt = new Date().toISOString();
+
+        const nextMeta = createDefaultDriveSyncMeta({
+          ...prevMeta,
+          connectedEmail,
+          folderId: folder.id,
+          folderName: folder.name,
+          fileId: existingFile?.id,
+          fileName: DEFAULT_DRIVE_FILE_NAME,
+          lastSyncedAt: syncedAt,
+          lastDirection: 'push',
+          lastSyncedBy: actor?.name || req.authUser!.username,
+        });
+
+        const payloadToSave: WorkspaceStoreData & { exportedAt: string; appName: string } = {
+          appName: 'elcraft karyawan',
+          exportedAt: syncedAt,
+          employees: store.employees,
+          workLocation: store.workLocation,
+          attendance: store.attendance,
+          products: store.products,
+          production: store.production,
+          tasks: store.tasks,
+          activities: store.activities,
+          driveSyncMeta: nextMeta,
+        };
+
+        const jsonContent = JSON.stringify(payloadToSave, null, 2);
+        const metadata: Record<string, unknown> = existingFile
+          ? { name: DEFAULT_DRIVE_FILE_NAME, mimeType: 'application/json' }
+          : {
+              name: DEFAULT_DRIVE_FILE_NAME,
+              mimeType: 'application/json',
+              parents: [folder.id],
+            };
+
+        const { boundary, body } = buildDriveMultipartRelatedBody(metadata, jsonContent);
+        const uploadUrl = existingFile
+          ? `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(existingFile.id)}?uploadType=multipart&fields=id,name,modifiedTime,webViewLink`
+          : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,modifiedTime,webViewLink';
+
+        const uploadRes = await driveFetchJson<DriveFileSummary>(uploadUrl, driveToken, {
+          method: existingFile ? 'PATCH' : 'POST',
+          headers: {
+            'Content-Type': `multipart/related; boundary=${boundary}`,
+          },
+          body,
+        });
+
+        if (!uploadRes.ok || !uploadRes.data) {
+          res.status(uploadRes.status === 401 ? 401 : 502).json({
+            error: uploadRes.errorMessage || 'Gagal mengunggah database ke Google Drive.',
+            needsAuth: uploadRes.status === 401 || uploadRes.status === 403,
+          });
+          return;
+        }
+
+        nextMeta.fileId = uploadRes.data.id;
+        store.driveSyncMeta = nextMeta;
+        store.activities.unshift({
+          id: `act-${Date.now()}`,
+          user: actor?.name || 'Owner',
+          avatarUrl: actor?.avatarUrl || '/src/assets/images/avatar_female_lead_1792315360062.jpg',
+          action: 'Menyinkronkan data server pusat ke Google Drive',
+          target: connectedEmail || DEFAULT_DRIVE_TARGET_EMAIL,
+          timestamp: 'Baru saja',
+          statusType: 'selesai',
+        });
+        saveStore(store);
+        broadcastRealtimeUpdate('drive-pushed');
+
+        res.json({
+          ok: true,
+          driveSyncMeta: nextMeta,
+          remoteFile: uploadRes.data,
+          connectedEmail,
+          isTargetEmailMatch: connectedEmail.toLowerCase() === DEFAULT_DRIVE_TARGET_EMAIL.toLowerCase(),
+          activities: store.activities.slice(0, 60),
+        });
+      } catch (err) {
+        res.status(502).json({
+          error: err instanceof Error ? err.message : 'Gagal menyinkronkan data ke Google Drive.',
+        });
+      }
+    }
+  );
+
+  app.post(
+    '/api/drive/pull',
+    requireAuth,
+    requireRoles(['owner', 'admin']),
+    async (req: AuthenticatedRequest, res: Response) => {
+      const driveToken = extractDriveAccessToken(req);
+      if (!driveToken) {
+        res.status(401).json({
+          error: 'Sesi Google Drive belum aktif. Silakan masuk dengan akun Google terlebih dahulu.',
+          needsAuth: true,
+        });
+        return;
+      }
+
+      const authCheck = await verifyDriveTokenAndUser(driveToken);
+      if (!authCheck.ok) {
+        res.status(authCheck.status === 401 || authCheck.status === 403 ? 401 : 502).json({
+          error:
+            authCheck.status === 401 || authCheck.status === 403
+              ? 'Token Google Drive kedaluwarsa atau ditolak. Silakan masuk ulang dengan Google.'
+              : authCheck.errorMessage || 'Gagal memeriksa akun Google Drive.',
+          needsAuth: authCheck.status === 401 || authCheck.status === 403,
+        });
+        return;
+      }
+
+      const connectedEmail = authCheck.user?.emailAddress || '';
+      const currentStore = loadStore();
+      const prevMeta = createDefaultDriveSyncMeta(currentStore.driveSyncMeta);
+      const requestedFileId = sanitizeText(req.body?.fileId, 128) || prevMeta.fileId;
+
+      try {
+        const folder = await findCentralFolder(driveToken, prevMeta.folderId);
+        const targetFile = await findCentralDbFile(driveToken, requestedFileId, folder?.id);
+        if (!targetFile) {
+          res.status(404).json({
+            error: `Berkas server "${DEFAULT_DRIVE_FILE_NAME}" belum ditemukan di Google Drive akun ${connectedEmail || DEFAULT_DRIVE_TARGET_EMAIL}. Simpan data ke Drive terlebih dahulu.`,
+          });
+          return;
+        }
+
+        const downloadRes = await fetch(
+          `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(targetFile.id)}?alt=media`,
+          {
+            headers: { Authorization: `Bearer ${driveToken}` },
+          }
+        );
+
+        if (!downloadRes.ok) {
+          res.status(downloadRes.status === 401 ? 401 : 502).json({
+            error: `Gagal mengunduh berkas database dari Google Drive (HTTP ${downloadRes.status}).`,
+            needsAuth: downloadRes.status === 401 || downloadRes.status === 403,
+          });
+          return;
+        }
+
+        const rawJson = (await downloadRes.json()) as unknown;
+        const validatedStore = validateAndSanitizeWorkspaceSnapshot(rawJson, currentStore);
+        if (!validatedStore) {
+          res.status(422).json({
+            error: 'Format berkas Google Drive tidak valid sebagai database elcraft karyawan.',
+          });
+          return;
+        }
+
+        const actor = currentStore.employees.find((e) => e.id === req.authUser!.userId);
+        const syncedAt = new Date().toISOString();
+        const nextMeta = createDefaultDriveSyncMeta({
+          ...validatedStore.driveSyncMeta,
+          connectedEmail,
+          folderId: folder?.id || targetFile.parents?.[0] || prevMeta.folderId,
+          folderName: folder?.name || DEFAULT_DRIVE_FOLDER_NAME,
+          fileId: targetFile.id,
+          fileName: targetFile.name,
+          lastSyncedAt: syncedAt,
+          lastDirection: 'pull',
+          lastSyncedBy: actor?.name || req.authUser!.username,
+        });
+
+        validatedStore.driveSyncMeta = nextMeta;
+        validatedStore.activities.unshift({
+          id: `act-${Date.now()}`,
+          user: actor?.name || 'Owner',
+          avatarUrl: actor?.avatarUrl || '/src/assets/images/avatar_female_lead_1792315360062.jpg',
+          action: 'Memulihkan data server pusat dari Google Drive',
+          target: connectedEmail || DEFAULT_DRIVE_TARGET_EMAIL,
+          timestamp: 'Baru saja',
+          statusType: 'selesai',
+        });
+
+        saveStore(validatedStore);
+        broadcastRealtimeUpdate('drive-pulled');
+
+        res.json({
+          ok: true,
+          employees: validatedStore.employees.map(toPublicEmployee),
+          workLocation: validatedStore.workLocation,
+          attendance: validatedStore.attendance,
+          products: validatedStore.products,
+          production: validatedStore.production,
+          tasks: validatedStore.tasks,
+          activities: validatedStore.activities.slice(0, 60),
+          driveSyncMeta: nextMeta,
+          remoteFile: targetFile,
+          connectedEmail,
+          isTargetEmailMatch: connectedEmail.toLowerCase() === DEFAULT_DRIVE_TARGET_EMAIL.toLowerCase(),
+        });
+      } catch (err) {
+        res.status(502).json({
+          error: err instanceof Error ? err.message : 'Gagal memuat data dari Google Drive.',
+        });
+      }
+    }
+  );
+
+  // =========================================================================
+  // Google Calendar Integration (Agenda & Sinkronisasi Tenggat Tugas)
+  // =========================================================================
+  interface RawGoogleCalendarEvent {
+    id?: string;
+    summary?: string;
+    description?: string;
+    location?: string;
+    htmlLink?: string;
+    status?: string;
+    start?: { date?: string; dateTime?: string };
+    end?: { date?: string; dateTime?: string };
+  }
+
+  function mapGoogleCalendarEvent(item: RawGoogleCalendarEvent): GoogleCalendarEvent {
+    const allDay = Boolean(item.start?.date && !item.start?.dateTime);
+    return {
+      id: item.id || `evt-${Date.now()}`,
+      summary: item.summary || '(Tanpa Judul)',
+      description: item.description,
+      location: item.location,
+      htmlLink: item.htmlLink,
+      status: item.status,
+      allDay,
+      start: item.start?.dateTime || item.start?.date || '',
+      end: item.end?.dateTime || item.end?.date || '',
+    };
+  }
+
+  function addDaysToIsoDate(dateStr: string, days: number): string {
+    const d = new Date(`${dateStr}T00:00:00Z`);
+    if (Number.isNaN(d.getTime())) return dateStr;
+    d.setUTCDate(d.getUTCDate() + days);
+    return d.toISOString().slice(0, 10);
+  }
+
+  function buildCalendarEventPayload(body: Record<string, unknown>): {
+    error?: string;
+    payload?: Record<string, unknown>;
+    summary?: string;
+  } {
+    const summary = sanitizeText(body?.summary, 160);
+    const description = sanitizeText(body?.description, 1000);
+    const location = sanitizeText(body?.location, 180);
+    const date = sanitizeText(body?.date, 20);
+    const allDay = Boolean(body?.allDay);
+    const startTime = sanitizeText(body?.startTime, 10) || '09:00';
+    const endTime = sanitizeText(body?.endTime, 10) || '10:00';
+
+    if (!summary) {
+      return { error: 'Judul agenda wajib diisi.' };
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      return { error: 'Tanggal agenda wajib berformat YYYY-MM-DD.' };
+    }
+
+    let startObj: Record<string, string>;
+    let endObj: Record<string, string>;
+
+    if (allDay) {
+      startObj = { date };
+      endObj = { date: addDaysToIsoDate(date, 1) };
+    } else {
+      if (!/^\d{2}:\d{2}$/.test(startTime) || !/^\d{2}:\d{2}$/.test(endTime)) {
+        return { error: 'Format jam mulai dan selesai harus HH:mm.' };
+      }
+      if (endTime <= startTime) {
+        return { error: 'Jam selesai harus lebih lambat dari jam mulai.' };
+      }
+      startObj = { dateTime: `${date}T${startTime}:00+07:00`, timeZone: 'Asia/Jakarta' };
+      endObj = { dateTime: `${date}T${endTime}:00+07:00`, timeZone: 'Asia/Jakarta' };
+    }
+
+    return {
+      summary,
+      payload: {
+        summary,
+        ...(description ? { description } : {}),
+        ...(location ? { location } : {}),
+        start: startObj,
+        end: endObj,
+      },
+    };
+  }
+
+  app.get(
+    '/api/calendar/events',
+    requireAuth,
+    requireRoles(['owner', 'admin']),
+    async (req: AuthenticatedRequest, res: Response) => {
+      const googleToken = extractDriveAccessToken(req);
+      if (!googleToken) {
+        res.json({
+          needsAuth: true,
+          events: [],
+          connectedUser: null,
+          isTargetEmailMatch: false,
+        });
+        return;
+      }
+
+      const authCheck = await verifyDriveTokenAndUser(googleToken);
+      if (!authCheck.ok) {
+        res.json({
+          needsAuth: authCheck.status === 401 || authCheck.status === 403,
+          events: [],
+          connectedUser: null,
+          isTargetEmailMatch: false,
+          error: authCheck.errorMessage,
+        });
+        return;
+      }
+
+      const now = new Date();
+      const defaultMin = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
+      const defaultMax = new Date(now.getTime() + 45 * 24 * 60 * 60 * 1000).toISOString();
+
+      const timeMinRaw = typeof req.query.timeMin === 'string' ? req.query.timeMin.trim() : '';
+      const timeMaxRaw = typeof req.query.timeMax === 'string' ? req.query.timeMax.trim() : '';
+      const timeMin = timeMinRaw && !Number.isNaN(Date.parse(timeMinRaw)) ? timeMinRaw : defaultMin;
+      const timeMax = timeMaxRaw && !Number.isNaN(Date.parse(timeMaxRaw)) ? timeMaxRaw : defaultMax;
+
+      const params = new URLSearchParams({
+        timeMin,
+        timeMax,
+        singleEvents: 'true',
+        orderBy: 'startTime',
+        maxResults: '60',
+      });
+
+      const calRes = await driveFetchJson<{ items?: RawGoogleCalendarEvent[] }>(
+        `https://www.googleapis.com/calendar/v3/calendars/primary/events?${params.toString()}`,
+        googleToken
+      );
+
+      if (!calRes.ok) {
+        const isAuthErr = calRes.status === 401 || calRes.status === 403;
+        res.status(isAuthErr ? 401 : 502).json({
+          needsAuth: isAuthErr,
+          scopeMissing: calRes.status === 403,
+          events: [],
+          connectedUser: authCheck.user || null,
+          error: isAuthErr
+            ? 'Izin Google Calendar belum aktif atau token kedaluwarsa. Silakan klik "Sign in with Google" ulang.'
+            : calRes.errorMessage || 'Gagal mengambil jadwal dari Google Calendar.',
+        });
+        return;
+      }
+
+      const email = authCheck.user?.emailAddress?.toLowerCase() || '';
+      res.json({
+        needsAuth: false,
+        connectedUser: authCheck.user || null,
+        isTargetEmailMatch: email === DEFAULT_DRIVE_TARGET_EMAIL.toLowerCase(),
+        events: (calRes.data?.items || []).map(mapGoogleCalendarEvent),
+      });
+    }
+  );
+
+  app.post(
+    '/api/calendar/events',
+    requireAuth,
+    requireRoles(['owner', 'admin']),
+    async (req: AuthenticatedRequest, res: Response) => {
+      const googleToken = extractDriveAccessToken(req);
+      if (!googleToken) {
+        res.status(401).json({
+          error: 'Sesi Google belum aktif. Silakan Sign in with Google terlebih dahulu.',
+          needsAuth: true,
+        });
+        return;
+      }
+
+      const built = buildCalendarEventPayload((req.body || {}) as Record<string, unknown>);
+      if (built.error || !built.payload) {
+        res.status(400).json({ error: built.error || 'Data agenda tidak valid.' });
+        return;
+      }
+
+      const createRes = await driveFetchJson<RawGoogleCalendarEvent>(
+        'https://www.googleapis.com/calendar/v3/calendars/primary/events',
+        googleToken,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(built.payload),
+        }
+      );
+
+      if (!createRes.ok || !createRes.data) {
+        const isAuthErr = createRes.status === 401 || createRes.status === 403;
+        res.status(isAuthErr ? 401 : 502).json({
+          needsAuth: isAuthErr,
+          scopeMissing: createRes.status === 403,
+          error: isAuthErr
+            ? 'Izin Google Calendar belum aktif atau kedaluwarsa. Silakan masuk ulang dengan Google.'
+            : createRes.errorMessage || 'Gagal membuat agenda di Google Calendar.',
+        });
+        return;
+      }
+
+      const store = loadStore();
+      const actor = store.employees.find((e) => e.id === req.authUser!.userId);
+      store.activities.unshift({
+        id: `act-${Date.now()}`,
+        user: actor?.name || 'Owner',
+        avatarUrl: actor?.avatarUrl || '/src/assets/images/avatar_female_lead_1792315360062.jpg',
+        action: 'Menambahkan agenda ke Google Calendar',
+        target: built.summary || 'Agenda Baru',
+        timestamp: 'Baru saja',
+        statusType: 'selesai',
+      });
+      saveStore(store);
+      broadcastRealtimeUpdate('calendar-event-created');
+
+      res.status(201).json({
+        event: mapGoogleCalendarEvent(createRes.data),
+        activities: store.activities.slice(0, 60),
+      });
+    }
+  );
+
+  app.patch(
+    '/api/calendar/events/:eventId',
+    requireAuth,
+    requireRoles(['owner', 'admin']),
+    async (req: AuthenticatedRequest, res: Response) => {
+      const googleToken = extractDriveAccessToken(req);
+      if (!googleToken) {
+        res.status(401).json({
+          error: 'Sesi Google belum aktif. Silakan Sign in with Google terlebih dahulu.',
+          needsAuth: true,
+        });
+        return;
+      }
+
+      const eventId = sanitizeText(req.params.eventId, 160);
+      if (!eventId) {
+        res.status(400).json({ error: 'ID agenda tidak valid.' });
+        return;
+      }
+
+      const built = buildCalendarEventPayload((req.body || {}) as Record<string, unknown>);
+      if (built.error || !built.payload) {
+        res.status(400).json({ error: built.error || 'Data agenda tidak valid.' });
+        return;
+      }
+
+      const updateRes = await driveFetchJson<RawGoogleCalendarEvent>(
+        `https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(eventId)}`,
+        googleToken,
+        {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(built.payload),
+        }
+      );
+
+      if (!updateRes.ok || !updateRes.data) {
+        const isAuthErr = updateRes.status === 401 || updateRes.status === 403;
+        res.status(isAuthErr ? 401 : 502).json({
+          needsAuth: isAuthErr,
+          scopeMissing: updateRes.status === 403,
+          error: isAuthErr
+            ? 'Izin Google Calendar belum aktif atau kedaluwarsa. Silakan masuk ulang dengan Google.'
+            : updateRes.errorMessage || 'Gagal memperbarui agenda di Google Calendar.',
+        });
+        return;
+      }
+
+      res.json({ event: mapGoogleCalendarEvent(updateRes.data) });
+    }
+  );
+
+  app.delete(
+    '/api/calendar/events/:eventId',
+    requireAuth,
+    requireRoles(['owner', 'admin']),
+    async (req: AuthenticatedRequest, res: Response) => {
+      const googleToken = extractDriveAccessToken(req);
+      if (!googleToken) {
+        res.status(401).json({
+          error: 'Sesi Google belum aktif. Silakan Sign in with Google terlebih dahulu.',
+          needsAuth: true,
+        });
+        return;
+      }
+
+      const eventId = sanitizeText(req.params.eventId, 160);
+      if (!eventId) {
+        res.status(400).json({ error: 'ID agenda tidak valid.' });
+        return;
+      }
+
+      const delRes = await fetch(
+        `https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(eventId)}`,
+        {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${googleToken}` },
+        }
+      );
+
+      if (!delRes.ok) {
+        const isAuthErr = delRes.status === 401 || delRes.status === 403;
+        res.status(isAuthErr ? 401 : 502).json({
+          needsAuth: isAuthErr,
+          scopeMissing: delRes.status === 403,
+          error: isAuthErr
+            ? 'Izin Google Calendar belum aktif atau kedaluwarsa. Silakan masuk ulang dengan Google.'
+            : `Gagal menghapus agenda Google Calendar (HTTP ${delRes.status}).`,
+        });
+        return;
+      }
+
+      res.json({ ok: true, deletedId: eventId });
+    }
+  );
+
+  app.post(
+    '/api/calendar/sync-tasks',
+    requireAuth,
+    requireRoles(['owner', 'admin']),
+    async (req: AuthenticatedRequest, res: Response) => {
+      const googleToken = extractDriveAccessToken(req);
+      if (!googleToken) {
+        res.status(401).json({
+          error: 'Sesi Google belum aktif. Silakan Sign in with Google terlebih dahulu.',
+          needsAuth: true,
+        });
+        return;
+      }
+
+      const rawIds = Array.isArray(req.body?.taskIds) ? req.body.taskIds.slice(0, 25) : [];
+      const taskIds = rawIds.map((id: unknown) => sanitizeText(id, 64)).filter(Boolean);
+      if (taskIds.length === 0) {
+        res.status(400).json({ error: 'Pilih minimal satu tugas untuk disinkronkan ke Google Calendar.' });
+        return;
+      }
+
+      const store = loadStore();
+      const selectedTasks = store.tasks.filter((t) => taskIds.includes(t.id));
+      if (selectedTasks.length === 0) {
+        res.status(404).json({ error: 'Tugas yang dipilih tidak ditemukan.' });
+        return;
+      }
+
+      const createdEvents: GoogleCalendarEvent[] = [];
+      for (const t of selectedTasks) {
+        const deadlineDate = /^\d{4}-\d{2}-\d{2}$/.test(t.deadline)
+          ? t.deadline
+          : new Date().toISOString().slice(0, 10);
+
+        const eventBody = {
+          summary: `[elcraft] ${t.title} — ${t.assigneeName}`,
+          description: [
+            `Penanggung jawab: ${t.assigneeName}`,
+            `Prioritas: ${t.priority}`,
+            `Status: ${t.status}`,
+            t.description ? `Catatan: ${t.description}` : '',
+          ]
+            .filter(Boolean)
+            .join('\n'),
+          location: store.workLocation.locationName,
+          start: { date: deadlineDate },
+          end: { date: addDaysToIsoDate(deadlineDate, 1) },
+        };
+
+        const createRes = await driveFetchJson<RawGoogleCalendarEvent>(
+          'https://www.googleapis.com/calendar/v3/calendars/primary/events',
+          googleToken,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(eventBody),
+          }
+        );
+
+        if (!createRes.ok || !createRes.data) {
+          const isAuthErr = createRes.status === 401 || createRes.status === 403;
+          res.status(isAuthErr ? 401 : 502).json({
+            needsAuth: isAuthErr,
+            scopeMissing: createRes.status === 403,
+            error: isAuthErr
+              ? 'Izin Google Calendar belum aktif atau kedaluwarsa. Silakan masuk ulang dengan Google.'
+              : createRes.errorMessage || 'Gagal menyinkronkan tugas ke Google Calendar.',
+          });
+          return;
+        }
+        createdEvents.push(mapGoogleCalendarEvent(createRes.data));
+      }
+
+      const actor = store.employees.find((e) => e.id === req.authUser!.userId);
+      store.activities.unshift({
+        id: `act-${Date.now()}`,
+        user: actor?.name || 'Owner',
+        avatarUrl: actor?.avatarUrl || '/src/assets/images/avatar_female_lead_1792315360062.jpg',
+        action: `Menyinkronkan ${createdEvents.length} tenggat tugas ke Google Calendar`,
+        target: DEFAULT_DRIVE_TARGET_EMAIL,
+        timestamp: 'Baru saja',
+        statusType: 'selesai',
+      });
+      saveStore(store);
+      broadcastRealtimeUpdate('calendar-tasks-synced');
+
+      res.status(201).json({
+        syncedCount: createdEvents.length,
+        events: createdEvents,
+        activities: store.activities.slice(0, 60),
+      });
     }
   );
 

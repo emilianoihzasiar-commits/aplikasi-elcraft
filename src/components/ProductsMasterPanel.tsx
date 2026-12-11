@@ -53,6 +53,8 @@ export const ProductsMasterPanel: React.FC<ProductsMasterPanelProps> = ({
   const [category, setCategory] = useState<ProductCategory>('Bros');
   const [jasaPerPcs, setJasaPerPcs] = useState('2000');
   const [nilaiJualPerPcs, setNilaiJualPerPcs] = useState('40000');
+  const [hargaCoret, setHargaCoret] = useState('52000');
+  const [hargaFinalShopee, setHargaFinalShopee] = useState('43500');
   const [beads, setBeads] = useState<BeadIngredient[]>([]);
 
   const [saving, setSaving] = useState(false);
@@ -79,6 +81,8 @@ export const ProductsMasterPanel: React.FC<ProductsMasterPanelProps> = ({
     setCategory('Bros');
     setJasaPerPcs('2000');
     setNilaiJualPerPcs('40000');
+    setHargaCoret('52000');
+    setHargaFinalShopee('43500');
     setBeads([
       {
         id: `bead-new-${Date.now()}`,
@@ -98,6 +102,8 @@ export const ProductsMasterPanel: React.FC<ProductsMasterPanelProps> = ({
     setCategory(product.category);
     setJasaPerPcs(String(product.jasaPerPcs));
     setNilaiJualPerPcs(String(product.nilaiJualPerPcs));
+    setHargaCoret(String(product.hargaCoret ?? 0));
+    setHargaFinalShopee(String(product.hargaFinalShopee ?? 0));
     setBeads(product.beads.map((b) => ({ ...b })));
     setIsModalOpen(true);
   };
@@ -147,6 +153,8 @@ export const ProductsMasterPanel: React.FC<ProductsMasterPanelProps> = ({
           category,
           jasaPerPcs: Number(jasaPerPcs) || 0,
           nilaiJualPerPcs: Number(nilaiJualPerPcs) || 0,
+          hargaCoret: Number(hargaCoret) || 0,
+          hargaFinalShopee: Number(hargaFinalShopee) || 0,
           beads: beads.filter((b) => b.beadName.trim()),
         }),
       });
@@ -241,7 +249,7 @@ export const ProductsMasterPanel: React.FC<ProductsMasterPanelProps> = ({
               <span>Master Produk & Resep Manik-Manik ({products.length})</span>
             </h2>
             <p className="text-xs text-[#6D5854]">
-              Setiap produk mencakup biaya jasa per pcs, nilai jual per pcs, dan rincian manik penyusunnya.
+              Template produk mencakup nama produk, jasa buat, harga asli jual, harga coret, dan harga final Shopee.
             </p>
           </div>
 
@@ -374,18 +382,30 @@ export const ProductsMasterPanel: React.FC<ProductsMasterPanelProps> = ({
                 )}
               </div>
 
-              <div className="grid grid-cols-3 gap-2 p-3 rounded-xl bg-[#F1ECE9] border border-[#D7CEC9] text-xs">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 p-3 rounded-xl bg-[#F1ECE9] border border-[#D7CEC9] text-xs">
                 <div>
-                  <p className="text-[10px] text-[#6D5854]">Jasa/pcs</p>
-                  <p className="font-bold text-[#A34257]">{formatRupiah(prod.jasaPerPcs)}</p>
+                  <p className="text-[10px] text-[#6D5854]">Jasa Buat</p>
+                  <p className="font-bold text-[#A34257] tabular-nums">{formatRupiah(prod.jasaPerPcs)}</p>
                 </div>
                 <div>
-                  <p className="text-[10px] text-[#6D5854]">Jual/pcs</p>
-                  <p className="font-bold text-[#24724B]">{formatRupiah(prod.nilaiJualPerPcs)}</p>
+                  <p className="text-[10px] text-[#6D5854]">Harga Asli Jual</p>
+                  <p className="font-bold text-[#24724B] tabular-nums">{formatRupiah(prod.nilaiJualPerPcs)}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] text-[#6D5854]">Harga Coret</p>
+                  <p className="font-semibold text-[#6D5854] line-through tabular-nums">
+                    {formatRupiah(prod.hargaCoret ?? 0)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[10px] text-[#6D5854]">Harga Final Shopee</p>
+                  <p className="font-bold text-[#4D2F2D] tabular-nums">
+                    {formatRupiah(prod.hargaFinalShopee ?? 0)}
+                  </p>
                 </div>
                 <div>
                   <p className="text-[10px] text-[#6D5854]">Bahan/pcs</p>
-                  <p className="font-bold text-[#9E630B]">{formatRupiah(prod.biayaBahanPerPcs)}</p>
+                  <p className="font-bold text-[#9E630B] tabular-nums">{formatRupiah(prod.biayaBahanPerPcs)}</p>
                 </div>
               </div>
 
@@ -486,7 +506,7 @@ export const ProductsMasterPanel: React.FC<ProductsMasterPanelProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
               <div>
                 <label className="block text-xs text-[#6D5854] mb-1">Kategori</label>
                 <select
@@ -502,7 +522,7 @@ export const ProductsMasterPanel: React.FC<ProductsMasterPanelProps> = ({
                 </select>
               </div>
               <div>
-                <label className="block text-xs text-[#6D5854] mb-1">Biaya Jasa / Pcs (Rp)</label>
+                <label className="block text-xs text-[#6D5854] mb-1">Jasa Buat (Rp)</label>
                 <input
                   type="number"
                   min={0}
@@ -513,12 +533,34 @@ export const ProductsMasterPanel: React.FC<ProductsMasterPanelProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-xs text-[#6D5854] mb-1">Nilai Jual / Pcs (Rp)</label>
+                <label className="block text-xs text-[#6D5854] mb-1">Harga Asli Jual (Rp)</label>
                 <input
                   type="number"
                   min={0}
                   value={nilaiJualPerPcs}
                   onChange={(e) => setNilaiJualPerPcs(e.target.value)}
+                  className="w-full px-3 py-2 text-xs bg-[#F1ECE9] border border-[#D7CEC9] rounded-xl text-[#4D2F2D]"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-[#6D5854] mb-1">Harga Coret (Rp)</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={hargaCoret}
+                  onChange={(e) => setHargaCoret(e.target.value)}
+                  className="w-full px-3 py-2 text-xs bg-[#F1ECE9] border border-[#D7CEC9] rounded-xl text-[#4D2F2D]"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-[#6D5854] mb-1">Harga Final Shopee (Rp)</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={hargaFinalShopee}
+                  onChange={(e) => setHargaFinalShopee(e.target.value)}
                   className="w-full px-3 py-2 text-xs bg-[#F1ECE9] border border-[#D7CEC9] rounded-xl text-[#4D2F2D]"
                   required
                 />

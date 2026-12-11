@@ -126,28 +126,25 @@ async function readSpreadsheetRows(file: File): Promise<string[][]> {
 export async function downloadProductTemplateExcel(): Promise<void> {
   const data: Row[] = [
     headerRow([
-      'SKU',
       'Nama Produk',
-      'Kategori (Bros/Cincin/Gelang/Kalung/Lainnya)',
-      'Jasa Per Pcs (Rp)',
-      'Nilai Jual Per Pcs (Rp)',
-      'Rincian Manik (format: NamaManik|jumlah|satuan|harga; ...)',
+      'Jasa Buat (Rp)',
+      'Harga Asli Jual (Rp)',
+      'Harga Coret (Rp)',
+      'Harga Final Shopee (Rp)',
     ]),
     [
-      cell('BRS-001'),
       cell('Bros Varian Juntai'),
-      cell('Bros'),
       cell(2000),
       cell(40000),
-      cell('Mutiara Sintetis 8mm|12|butir|350; Kristal Bening Tetes|6|butir|650; Rantai Juntai Perak|1|pcs|1500; Peniti Bros Premium|1|pcs|800'),
+      cell(52000),
+      cell(43500),
     ],
     [
-      cell('CNC-001'),
-      cell('Cincin Manik Bunga Pastel'),
-      cell('Cincin'),
+      cell('Cincin Manik Daisy Pastel'),
       cell(1500),
       cell(22000),
-      cell('Seed Beads 2mm Pastel|35|butir|40; Senar Elastis 0.8mm|12|cm|35'),
+      cell(29000),
+      cell(24000),
     ],
   ];
 
@@ -155,17 +152,16 @@ export async function downloadProductTemplateExcel(): Promise<void> {
     sheet: 'Template Produk',
     data,
     columns: [
-      { width: 14 },
-      { width: 28 },
-      { width: 22 },
+      { width: 32 },
       { width: 18 },
       { width: 22 },
-      { width: 65 },
+      { width: 20 },
+      { width: 24 },
     ],
   };
 
   await writeXlsxFile([sheet], { fontFamily: 'Calibri', fontSize: 11 }).toFile(
-    'Template_Master_Produk_Bros_Accessories.xlsx'
+    'Template_Master_Produk_Elcraft.xlsx'
   );
 }
 
@@ -204,11 +200,13 @@ function normalizeCategory(raw: string): ProductCategory {
 
 export async function parseProductsSpreadsheet(file: File): Promise<
   Array<{
-    sku: string;
+    sku?: string;
     name: string;
-    category: ProductCategory;
+    category?: ProductCategory;
     jasaPerPcs: number;
     nilaiJualPerPcs: number;
+    hargaCoret: number;
+    hargaFinalShopee: number;
     beads: BeadIngredient[];
   }>
 > {
@@ -217,37 +215,55 @@ export async function parseProductsSpreadsheet(file: File): Promise<
 
   const header = rows[0].map((h) => h.toLowerCase());
   const idxSku = header.findIndex((h) => h.includes('sku') || h.includes('kode'));
-  const idxName = header.findIndex((h) => h.includes('nama'));
+  const idxName = header.findIndex((h) => h.includes('nama') || h.includes('produk'));
   const idxCat = header.findIndex((h) => h.includes('kategori'));
   const idxJasa = header.findIndex((h) => h.includes('jasa'));
-  const idxNilai = header.findIndex((h) => h.includes('jual') || h.includes('harga') || h.includes('nilai'));
+  const idxCoret = header.findIndex((h) => h.includes('coret'));
+  const idxShopee = header.findIndex(
+    (h) => h.includes('shopee') || h.includes('shope') || h.includes('final')
+  );
+  const idxNilai = header.findIndex(
+    (h) =>
+      (h.includes('asli') || h.includes('jual') || h.includes('nilai') || h.includes('harga')) &&
+      !h.includes('coret') &&
+      !h.includes('shopee') &&
+      !h.includes('shope') &&
+      !h.includes('final') &&
+      !h.includes('jasa')
+  );
   const idxBeads = header.findIndex((h) => h.includes('manik') || h.includes('bahan'));
 
   const result: Array<{
-    sku: string;
+    sku?: string;
     name: string;
-    category: ProductCategory;
+    category?: ProductCategory;
     jasaPerPcs: number;
     nilaiJualPerPcs: number;
+    hargaCoret: number;
+    hargaFinalShopee: number;
     beads: BeadIngredient[];
   }> = [];
 
   for (let i = 1; i < rows.length; i += 1) {
     const r = rows[i];
-    const name = (idxName >= 0 ? r[idxName] : r[1] || r[0] || '').trim();
+    const name = (idxName >= 0 ? r[idxName] : r[0] || '').trim();
     if (!name) continue;
-    const sku = (idxSku >= 0 ? r[idxSku] : r[0] || '').trim() || `BRS-${100 + i}`;
-    const catRaw = idxCat >= 0 ? r[idxCat] : r[2] || 'Bros';
-    const jasaRaw = (idxJasa >= 0 ? r[idxJasa] : r[3] || '0').replace(/[^\d]/g, '');
-    const nilaiRaw = (idxNilai >= 0 ? r[idxNilai] : r[4] || '0').replace(/[^\d]/g, '');
-    const beadsRaw = idxBeads >= 0 ? r[idxBeads] : r[5] || '';
+    const sku = idxSku >= 0 ? (r[idxSku] || '').trim() || undefined : undefined;
+    const catRaw = idxCat >= 0 ? (r[idxCat] || '').trim() : '';
+    const jasaRaw = (idxJasa >= 0 ? r[idxJasa] : r[1] || '0').replace(/[^\d]/g, '');
+    const nilaiRaw = (idxNilai >= 0 ? r[idxNilai] : r[2] || '0').replace(/[^\d]/g, '');
+    const coretRaw = (idxCoret >= 0 ? r[idxCoret] : r[3] || '0').replace(/[^\d]/g, '');
+    const shopeeRaw = (idxShopee >= 0 ? r[idxShopee] : r[4] || '0').replace(/[^\d]/g, '');
+    const beadsRaw = idxBeads >= 0 ? r[idxBeads] || '' : '';
 
     result.push({
       sku,
       name,
-      category: normalizeCategory(catRaw),
+      category: catRaw ? normalizeCategory(catRaw) : normalizeCategory(name),
       jasaPerPcs: Number(jasaRaw) || 0,
       nilaiJualPerPcs: Number(nilaiRaw) || 0,
+      hargaCoret: Number(coretRaw) || 0,
+      hargaFinalShopee: Number(shopeeRaw) || 0,
       beads: parseBeadString(beadsRaw),
     });
   }
@@ -261,7 +277,7 @@ export async function downloadEmployeeTemplateExcel(): Promise<void> {
     headerRow([
       'Nama Karyawan',
       'Peran (produksi/konten/gudang/admin)',
-      'Kelompok / Tim',
+      'Kelompok / Tim (Bros (Sarangan & Lem) / Gelang / Kalung / Karyawan Lain-lain)',
       'Jabatan',
       'No HP',
       'Lokasi Kerja',
@@ -269,18 +285,34 @@ export async function downloadEmployeeTemplateExcel(): Promise<void> {
     [
       cell('Siti Nurhaliza'),
       cell('produksi'),
-      cell('Kelompok 1'),
-      cell('Perajin Bros Senior'),
+      cell('Bros (Sarangan & Lem)'),
+      cell('Perajin Sarangan & Lem Bros'),
       cell('081299887766'),
       cell('Workshop Utama elcraft aksesoris'),
     ],
     [
-      cell('Nadia Putri'),
-      cell('konten'),
-      cell('Kelompok 2'),
-      cell('Tim Konten & Live TikTok'),
+      cell('Budi Pratama'),
+      cell('produksi'),
+      cell('Gelang'),
+      cell('Perajin Gelang Manik'),
       cell('081344556677'),
-      cell('Studio Konten elcraft aksesoris'),
+      cell('Workshop Utama elcraft aksesoris'),
+    ],
+    [
+      cell('Nadia Putri'),
+      cell('produksi'),
+      cell('Kalung'),
+      cell('Perajin Kalung Manik'),
+      cell('081355667788'),
+      cell('Workshop Utama elcraft aksesoris'),
+    ],
+    [
+      cell('Hendra Wijaya'),
+      cell('gudang'),
+      cell('Karyawan Lain-lain'),
+      cell('Teknisi WiFi, Listrik, Perbaikan & Kurir Paket'),
+      cell('081366778899'),
+      cell('Workshop Utama elcraft aksesoris'),
     ],
   ];
 
@@ -290,8 +322,8 @@ export async function downloadEmployeeTemplateExcel(): Promise<void> {
     columns: [
       { width: 26 },
       { width: 28 },
-      { width: 20 },
-      { width: 26 },
+      { width: 28 },
+      { width: 34 },
       { width: 18 },
       { width: 32 },
     ],
@@ -1000,7 +1032,7 @@ export async function downloadProductionTemplateExcel(): Promise<void> {
     [
       cell(today),
       cell('Anis Rahmawati'),
-      cell('Kelompok 1'),
+      cell('Bros (Sarangan & Lem)'),
       cell('Bros Juntai Varian Janggan'),
       cell('Bros'),
       cell(5),
@@ -1012,15 +1044,15 @@ export async function downloadProductionTemplateExcel(): Promise<void> {
     ],
     [
       cell(today),
-      cell('Siti Aminah'),
-      cell('Kelompok 2'),
-      cell('Bros Kupu-Kupu Kristal'),
-      cell('Bros'),
+      cell('Budi Pratama'),
+      cell('Gelang'),
+      cell('Gelang Kristal Ocean Blue'),
+      cell('Gelang'),
       cell(8),
-      cell(2500),
-      cell(20000),
-      cell(48000),
-      cell(384000),
+      cell(3000),
+      cell(24000),
+      cell(55000),
+      cell(440000),
       cell(''),
     ],
   ];
