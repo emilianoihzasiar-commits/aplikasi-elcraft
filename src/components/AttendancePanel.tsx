@@ -6,14 +6,10 @@ import {
   ChevronRight,
   Clock,
   CloudOff,
-  Compass,
-  ExternalLink,
-  FileSpreadsheet,
-  MapPin,
+  Download,
   RefreshCw,
-  Save,
   Search,
-  ShieldAlert,
+  ShieldCheck,
   Video,
   X,
 } from 'lucide-react';
@@ -22,7 +18,6 @@ import type {
   AttendanceType,
   AuthUser,
   Employee,
-  WorkLocationSetting,
 } from '../types';
 import { exportAttendanceExcel } from '../utils/brosExportImport';
 
@@ -30,10 +25,8 @@ export interface QueuedAttendancePayload {
   id: string;
   employeeId?: string;
   type: AttendanceType;
-  latitude: number;
-  longitude: number;
-  accuracyMeters: number;
   photoDataUrl: string;
+  captureMethod: 'live-camera';
   capturedAt: string;
   employeeName: string;
 }
@@ -42,41 +35,24 @@ interface AttendancePanelProps {
   currentUser: AuthUser;
   authToken: string;
   employees: Employee[];
-  workLocation: WorkLocationSetting;
   attendance: AttendanceRecord[];
   offlineQueue: QueuedAttendancePayload[];
   isOnline: boolean;
   onAttendanceSaved: (record: AttendanceRecord) => void;
   onQueueOfflineAttendance: (payload: QueuedAttendancePayload) => void;
   onSyncOfflineQueue: () => Promise<void>;
-  onWorkLocationUpdated: (setting: WorkLocationSetting) => void;
-}
-
-function haversineDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const R = 6371000;
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLon = ((lon2 - lon1) * Math.PI) / 180;
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos((lat1 * Math.PI) / 180) *
-      Math.cos((lat2 * Math.PI) / 180) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
-  return Math.round(R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))));
 }
 
 export const AttendancePanel: React.FC<AttendancePanelProps> = ({
   currentUser,
   authToken,
   employees,
-  workLocation,
   attendance,
   offlineQueue,
   isOnline,
   onAttendanceSaved,
   onQueueOfflineAttendance,
   onSyncOfflineQueue,
-  onWorkLocationUpdated,
 }) => {
   const isManager = currentUser.role === 'owner' || currentUser.role === 'admin';
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -106,27 +82,16 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
   const [attendanceType, setAttendanceType] = useState<AttendanceType>('masuk');
   const [cameraActive, setCameraActive] = useState(false);
   const [capturedPhoto, setCapturedPhoto] = useState<string>('');
+  const [capturedAtIso, setCapturedAtIso] = useState<string>('');
   const [cameraError, setCameraError] = useState('');
-
-  const [gpsStatus, setGpsStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
-  const [coords, setCoords] = useState<{ lat: number; lng: number; acc: number } | null>(null);
-  const [gpsError, setGpsError] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err' | 'warn'; text: string } | null>(null);
   const [previewPhoto, setPreviewPhoto] = useState<AttendanceRecord | null>(null);
 
-  // Geofence editor state (Owner/Admin)
-  const [locForm, setLocForm] = useState<WorkLocationSetting>(workLocation);
-  const [savingLoc, setSavingLoc] = useState(false);
-
   // Pagination (10 per page)
   const [page, setPage] = useState(1);
   const pageSize = 10;
-
-  useEffect(() => {
-    setLocForm(workLocation);
-  }, [workLocation]);
 
   useEffect(() => {
     setPage(1);
@@ -151,15 +116,39 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
   const startLiveCamera = async () => {
     setCameraError('');
     setCapturedPhoto('');
+    setCapturedAtIso('');
+    stopCamera();
     try {
       if (!navigator.mediaDevices?.getUserMedia) {
         setCameraError('Browser tidak mendukung akses kamera langsung. Gunakan Chrome/Safari HTTPS.');
         return;
       }
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 720 } },
-        audio: false,
-      });
+
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { exact: 'user' }, width: { ideal: 720 }, height: { ideal: 720 } },
+          audio: false,
+        });
+      } catch (exactErr) {
+        if (exactErr instanceof Error && exactErr.name === 'OverconstrainedError') {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 720 } },
+            audio: false,
+          });
+        } else {
+          throw exactErr;
+        }
+      }
+
+      const videoTrack = stream.getVideoTracks()[0];
+      const trackSettings = videoTrack?.getSettings?.();
+      if (trackSettings?.facingMode === 'environment') {
+        stream.getTracks().forEach((t) => t.stop());
+        setCameraError('Hanya kamera depan yang diizinkan untuk absensi.');
+        return;
+      }
+
       streamRef.current = stream;
       setCameraActive(true);
       setTimeout(() => {
@@ -170,73 +159,68 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
     } catch (err) {
       setCameraError(
         err instanceof Error
-          ? `Izin kamera ditolak atau tidak tersedia: ${err.message}`
-          : 'Gagal menyalakan kamera langsung.'
+          ? `Kamera depan tidak tersedia atau izin ditolak: ${err.message}`
+          : 'Gagal menyalakan kamera depan.'
       );
     }
   };
 
   const captureSelfieFromCamera = () => {
-    if (!videoRef.current) return;
+    if (!videoRef.current || !streamRef.current?.active) {
+      setCameraError('Kamera depan belum aktif.');
+      return;
+    }
     const video = videoRef.current;
-    const width = video.videoWidth || 640;
-    const height = video.videoHeight || 480;
+    if (video.readyState < 2 || !video.videoWidth || !video.videoHeight) {
+      setCameraError('Tunggu hingga tampilan kamera depan muncul sebelum mengambil foto.');
+      return;
+    }
+
+    const width = video.videoWidth;
+    const height = video.videoHeight;
     const scale = Math.min(1, 720 / Math.max(width, height));
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(width * scale));
     canvas.height = Math.max(1, Math.round(height * scale));
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+
+    ctx.translate(canvas.width, 0);
+    ctx.scale(-1, 1);
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+
+    // Stamp real-time capture timestamp directly onto the photo so gallery photos cannot be used
+    const captureDate = new Date();
+    const stampLabel = `LIVE · ${captureDate.toLocaleDateString('id-ID', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    })} ${captureDate.toLocaleTimeString('id-ID', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    })}`;
+    const barHeight = Math.max(26, Math.round(canvas.height * 0.07));
+    ctx.fillStyle = 'rgba(77, 47, 45, 0.78)';
+    ctx.fillRect(0, canvas.height - barHeight, canvas.width, barHeight);
+    ctx.fillStyle = '#FAF7F5';
+    ctx.font = `bold ${Math.max(12, Math.round(barHeight * 0.48))}px sans-serif`;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(stampLabel, 12, canvas.height - barHeight / 2);
+
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.74);
     setCapturedPhoto(dataUrl);
+    setCapturedAtIso(captureDate.toISOString());
     stopCamera();
   };
 
-  const fetchGpsLocation = () => {
-    setGpsError('');
-    if (!navigator.geolocation) {
-      setGpsStatus('error');
-      setGpsError('Perangkat tidak mendukung GPS Geolocation.');
-      return;
-    }
-    setGpsStatus('loading');
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setCoords({
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-          acc: Math.round(pos.coords.accuracy || 0),
-        });
-        setGpsStatus('ready');
-      },
-      (err) => {
-        setGpsStatus('error');
-        setGpsError(
-          err.code === 1
-            ? 'Izin lokasi GPS ditolak. Aktifkan GPS browser (HTTPS wajib di HP).'
-            : `Gagal mengunci titik GPS: ${err.message}`
-        );
-      },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
-    );
-  };
-
-  const distanceToOffice = useMemo(() => {
-    if (!coords) return null;
-    return haversineDistance(coords.lat, coords.lng, workLocation.latitude, workLocation.longitude);
-  }, [coords, workLocation]);
-
   const handleSubmitAttendance = async () => {
     setFeedback(null);
-    if (!coords) {
-      setFeedback({ type: 'err', text: 'Ambil titik lokasi GPS terlebih dahulu.' });
-      return;
-    }
-    if (!capturedPhoto) {
+    if (!capturedPhoto || !capturedAtIso) {
       setFeedback({
         type: 'err',
-        text: 'Ambil foto selfie langsung dari kamera terlebih dahulu (tidak boleh unggah galeri).',
+        text: 'Ambil foto langsung dari kamera real-time terlebih dahulu (tidak bisa memakai foto dari galeri HP).',
       });
       return;
     }
@@ -245,23 +229,21 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
     const chosenEmpId = isManager && targetEmp ? targetEmp.id : currentUser.id;
     const chosenEmpName = isManager && targetEmp ? targetEmp.name : currentUser.name;
 
-    const nowIso = new Date().toISOString();
     if (!isOnline) {
       onQueueOfflineAttendance({
         id: `q-${Date.now()}`,
         employeeId: chosenEmpId,
         type: attendanceType,
-        latitude: coords.lat,
-        longitude: coords.lng,
-        accuracyMeters: coords.acc,
         photoDataUrl: capturedPhoto,
-        capturedAt: nowIso,
+        captureMethod: 'live-camera',
+        capturedAt: capturedAtIso,
         employeeName: chosenEmpName,
       });
       setCapturedPhoto('');
+      setCapturedAtIso('');
       setFeedback({
         type: 'warn',
-        text: 'Sinyal offline terdeteksi. Absen disimpan ke antrean lokal dan otomatis terkirim saat online.',
+        text: 'Sinyal offline terdeteksi. Foto kamera langsung disimpan ke antrean dan otomatis terkirim saat online.',
       });
       return;
     }
@@ -277,11 +259,9 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
         body: JSON.stringify({
           employeeId: chosenEmpId,
           type: attendanceType,
-          latitude: coords.lat,
-          longitude: coords.lng,
-          accuracyMeters: coords.acc,
           photoDataUrl: capturedPhoto,
-          capturedAt: nowIso,
+          captureMethod: 'live-camera',
+          capturedAt: capturedAtIso,
           source: 'live',
         }),
       });
@@ -292,25 +272,25 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
       }
       onAttendanceSaved(data.record);
       setCapturedPhoto('');
+      setCapturedAtIso('');
       setFeedback({
         type: 'ok',
         text: `Absen ${attendanceType === 'masuk' ? 'Masuk' : 'Pulang'} untuk ${
           data.record.employeeName
-        } berhasil dicatat secara real-time!`,
+        } berhasil dicatat dengan foto kamera real-time!`,
       });
     } catch {
       onQueueOfflineAttendance({
         id: `q-${Date.now()}`,
         employeeId: chosenEmpId,
         type: attendanceType,
-        latitude: coords.lat,
-        longitude: coords.lng,
-        accuracyMeters: coords.acc,
         photoDataUrl: capturedPhoto,
-        capturedAt: nowIso,
+        captureMethod: 'live-camera',
+        capturedAt: capturedAtIso,
         employeeName: chosenEmpName,
       });
       setCapturedPhoto('');
+      setCapturedAtIso('');
       setFeedback({
         type: 'warn',
         text: 'Koneksi terputus saat mengirim. Absen masuk antrean offline untuk dikirim ulang otomatis.',
@@ -318,44 +298,6 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
     } finally {
       setSubmitting(false);
     }
-  };
-
-  const handleSaveWorkLocation = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSavingLoc(true);
-    setFeedback(null);
-    try {
-      const res = await fetch('/api/settings/work-location', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`,
-        },
-        body: JSON.stringify(locForm),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setFeedback({ type: 'err', text: data?.error || 'Gagal menyimpan pengaturan radius.' });
-        return;
-      }
-      onWorkLocationUpdated(data.workLocation);
-      setFeedback({ type: 'ok', text: 'Titik lokasi kerja & batas radius GPS berhasil diperbarui.' });
-    } catch {
-      setFeedback({ type: 'err', text: 'Gagal menghubungi server.' });
-    } finally {
-      setSavingLoc(false);
-    }
-  };
-
-  const useCurrentGpsForOffice = () => {
-    if (!navigator.geolocation) return;
-    navigator.geolocation.getCurrentPosition((pos) => {
-      setLocForm((prev) => ({
-        ...prev,
-        latitude: Number(pos.coords.latitude.toFixed(6)),
-        longitude: Number(pos.coords.longitude.toFixed(6)),
-      }));
-    });
   };
 
   const totalPages = Math.max(1, Math.ceil(attendance.length / pageSize));
@@ -372,7 +314,7 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
                 {offlineQueue.length} Absen Menunggu Sinkronisasi Offline
               </p>
               <p className="text-xs text-[#6D5854]">
-                Data foto selfie dan koordinat GPS tersimpan aman di perangkat dan siap dikirim saat sinyal stabil.
+                Foto kamera real-time tersimpan aman di perangkat dan siap dikirim saat sinyal stabil.
               </p>
             </div>
           </div>
@@ -388,20 +330,18 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Live Camera & GPS Form */}
+        {/* Live Real-Time Camera Form Only (No GPS, No Gallery Upload) */}
         <section className="lg:col-span-5 bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl p-5 sm:p-6 space-y-4">
-          <div>
-            <h2 className="text-lg font-bold text-[#4D2F2D]">Absensi GPS & Kamera Langsung</h2>
+          <div className="space-y-1.5">
+            <h2 className="text-lg font-bold text-[#4D2F2D]">Absensi Foto Real-Time</h2>
             <p className="text-xs text-[#6D5854]">
-              Catat kehadiran karyawan menggunakan kamera langsung saat ini (galeri foto dinonaktifkan).
+              Tanpa GPS. Wajib mengambil foto langsung dari kamera depan saat ini (galeri HP &amp;
+              kamera belakang tidak dapat digunakan).
             </p>
           </div>
 
           {isManager && activeEmployees.length > 0 && (
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[#4D2F2D]">
-                Pilih Karyawan yang Absen
-              </label>
               <div className="relative">
                 <Search className="w-3.5 h-3.5 text-[#6D5854] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
@@ -450,56 +390,12 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
             ))}
           </div>
 
-          {/* Step 1: GPS Location */}
-          <div className="p-4 rounded-xl bg-[#F1ECE9] border border-[#D7CEC9] space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-[#4D2F2D] flex items-center gap-1.5">
-                <MapPin className="w-4 h-4 text-[#A34257]" />
-                <span>1. Kunci Titik Lokasi GPS</span>
-              </span>
-              <button
-                type="button"
-                onClick={fetchGpsLocation}
-                className="px-3 py-1.5 text-xs font-semibold bg-[#FAF7F5] hover:bg-[#D7CEC9] text-[#A34257] border border-[#A34257]/40 rounded-lg cursor-pointer flex items-center gap-1.5"
-              >
-                <Compass className="w-3.5 h-3.5" />
-                <span>{gpsStatus === 'loading' ? 'Mencari GPS...' : coords ? 'Perbarui GPS' : 'Ambil GPS'}</span>
-              </button>
-            </div>
-
-            {coords ? (
-              <div className="text-xs space-y-1">
-                <p className="text-[#24724B] font-medium">
-                  Koordinat: {coords.lat.toFixed(6)}, {coords.lng.toFixed(6)} (Akurasi ±{coords.acc}m)
-                </p>
-                {distanceToOffice !== null && (
-                  <p
-                    className={
-                      distanceToOffice <= workLocation.radiusMeters
-                        ? 'text-[#6D5854]'
-                        : 'text-[#B83B44] font-medium'
-                    }
-                  >
-                    Jarak ke {workLocation.locationName}: {distanceToOffice}m (Batas:{' '}
-                    {workLocation.radiusMeters}m
-                    {workLocation.enforceRadius ? ' · Wajib Dalam Radius' : ' · Mode Pantau'})
-                  </p>
-                )}
-              </div>
-            ) : (
-              <p className="text-xs text-[#6D5854]">
-                Ketuk tombol &ldquo;Ambil GPS&rdquo; untuk merekam koordinat lokasi Anda.
-              </p>
-            )}
-            {gpsError && <p className="text-xs text-[#B83B44]">{gpsError}</p>}
-          </div>
-
-          {/* Step 2: Live Camera Only */}
+          {/* Live Camera Only (Zero file/gallery input) */}
           <div className="p-4 rounded-xl bg-[#F1ECE9] border border-[#D7CEC9] space-y-3">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-semibold text-[#4D2F2D] flex items-center gap-1.5">
                 <Camera className="w-4 h-4 text-[#A34257]" />
-                <span>2. Selfie Kamera Langsung</span>
+                <span>Kamera Depan (Selfie Real-Time)</span>
               </span>
               {!cameraActive && (
                 <button
@@ -508,7 +404,7 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
                   className="px-3 py-1.5 text-xs font-semibold bg-[#F2B6C0] hover:bg-[#E89EA9] text-[#3B2321] rounded-lg cursor-pointer flex items-center gap-1.5"
                 >
                   <Video className="w-3.5 h-3.5" />
-                  <span>{capturedPhoto ? 'Foto Ulang' : 'Buka Kamera'}</span>
+                  <span>{capturedPhoto ? 'Foto Ulang' : 'Buka Kamera Depan'}</span>
                 </button>
               )}
             </div>
@@ -523,6 +419,9 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
                     muted
                     className="w-full h-full object-cover scale-x-[-1]"
                   />
+                  <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-[#B83B44]/90 text-white text-[10px] font-bold tracking-wide">
+                    LIVE KAMERA DEPAN
+                  </span>
                 </div>
                 <div className="flex gap-2">
                   <button
@@ -530,7 +429,7 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
                     onClick={captureSelfieFromCamera}
                     className="flex-1 py-2.5 text-xs font-bold bg-[#C4D6CC] text-[#4D2F2D] rounded-xl cursor-pointer"
                   >
-                    Ambil Foto Selfie Sekarang
+                    Ambil Foto Real-Time Sekarang
                   </button>
                   <button
                     type="button"
@@ -547,13 +446,19 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
               <div className="space-y-2">
                 <img
                   src={capturedPhoto}
-                  alt="Selfie Absensi"
-                  className="w-44 h-44 object-cover rounded-xl mx-auto border-2 border-[#A34257]"
+                  alt="Foto Absensi Real-Time"
+                  className="w-48 h-48 object-cover rounded-xl mx-auto border-2 border-[#A34257]"
                 />
-                <p className="text-[11px] text-center text-[#24724B]">
-                  Foto selfie kamera terkompresi siap dikirim.
+                <p className="text-[11px] text-center text-[#24724B] font-medium">
+                  Foto kamera real-time siap dikirim (berstempel waktu otomatis).
                 </p>
               </div>
+            )}
+
+            {!cameraActive && !capturedPhoto && !cameraError && (
+              <p className="text-[11px] text-[#6D5854]">
+                Tekan &ldquo;Buka Kamera Depan&rdquo; untuk mengambil foto kehadiran secara langsung.
+              </p>
             )}
 
             {cameraError && <p className="text-xs text-[#B83B44]">{cameraError}</p>}
@@ -592,122 +497,18 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
           </button>
         </section>
 
-        {/* Right Column: Manager Geofence Config + Attendance Log */}
+        {/* Right Column: Attendance History Table (No GPS columns) */}
         <div className="lg:col-span-7 space-y-6">
-          {isManager && (
-            <form
-              onSubmit={(e) => void handleSaveWorkLocation(e)}
-              className="bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl p-5 space-y-3"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-sm font-bold text-[#4D2F2D] flex items-center gap-2">
-                    <ShieldAlert className="w-4 h-4 text-[#A34257]" />
-                    <span>Pengaturan Radius Lokasi Kerja (Owner / Admin)</span>
-                  </h3>
-                  <p className="text-xs text-[#6D5854]">
-                    Tentukan titik workshop elcraft aksesoris dan batasan radius GPS opsional.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={useCurrentGpsForOffice}
-                  className="px-3 py-1.5 text-xs font-medium text-[#A34257] bg-[#F1ECE9] border border-[#A34257]/40 rounded-lg cursor-pointer"
-                >
-                  Pakai Lokasi Saya Sekarang
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                <div className="sm:col-span-2">
-                  <label className="block text-[11px] text-[#6D5854] mb-1">Nama Lokasi</label>
-                  <input
-                    type="text"
-                    value={locForm.locationName}
-                    onChange={(e) => setLocForm((p) => ({ ...p, locationName: e.target.value }))}
-                    className="w-full px-3 py-2 text-xs bg-[#F1ECE9] border border-[#D7CEC9] rounded-lg text-[#4D2F2D]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] text-[#6D5854] mb-1">Latitude</label>
-                  <input
-                    type="number"
-                    step="0.000001"
-                    value={locForm.latitude}
-                    onChange={(e) =>
-                      setLocForm((p) => ({ ...p, latitude: Number(e.target.value) || 0 }))
-                    }
-                    className="w-full px-3 py-2 text-xs bg-[#F1ECE9] border border-[#D7CEC9] rounded-lg text-[#4D2F2D]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] text-[#6D5854] mb-1">Longitude</label>
-                  <input
-                    type="number"
-                    step="0.000001"
-                    value={locForm.longitude}
-                    onChange={(e) =>
-                      setLocForm((p) => ({ ...p, longitude: Number(e.target.value) || 0 }))
-                    }
-                    className="w-full px-3 py-2 text-xs bg-[#F1ECE9] border border-[#D7CEC9] rounded-lg text-[#4D2F2D]"
-                  />
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                <div className="flex items-center gap-4">
-                  <div className="flex items-center gap-2">
-                    <label className="text-xs text-[#6D5854]">Radius (m):</label>
-                    <input
-                      type="number"
-                      min={20}
-                      max={10000}
-                      value={locForm.radiusMeters}
-                      onChange={(e) =>
-                        setLocForm((p) => ({
-                          ...p,
-                          radiusMeters: Math.max(20, Number(e.target.value) || 150),
-                        }))
-                      }
-                      className="w-24 px-2.5 py-1.5 text-xs bg-[#F1ECE9] border border-[#D7CEC9] rounded-lg text-[#4D2F2D]"
-                    />
-                  </div>
-                  <label className="flex items-center gap-2 text-xs text-[#4D2F2D] cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={locForm.enforceRadius}
-                      onChange={(e) =>
-                        setLocForm((p) => ({ ...p, enforceRadius: e.target.checked }))
-                      }
-                      className="accent-[#A34257]"
-                    />
-                    <span>Wajibkan absen di dalam radius</span>
-                  </label>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={savingLoc}
-                  className="px-4 py-2 text-xs font-semibold bg-[#F2B6C0] hover:bg-[#E89EA9] text-[#3B2321] rounded-xl cursor-pointer flex items-center gap-1.5"
-                >
-                  <Save className="w-3.5 h-3.5" />
-                  <span>{savingLoc ? 'Menyimpan...' : 'Simpan Pengaturan Lokasi'}</span>
-                </button>
-              </div>
-            </form>
-          )}
-
-          {/* Attendance History Table */}
           <section className="bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
                 <h3 className="text-base font-bold text-[#4D2F2D] flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-[#A34257]" />
+                  <Clock className="w-4 h-4 text-[#A34257] shrink-0" />
                   <span>Riwayat Absensi Real-Time ({attendance.length})</span>
                 </h3>
                 <p className="text-xs text-[#6D5854]">
                   {isManager
-                    ? 'Menampilkan foto selfie kamera langsung, akurasi GPS, dan tautan Google Maps.'
+                    ? 'Menampilkan foto kamera langsung beserta stempel waktu kehadiran karyawan.'
                     : 'Menampilkan riwayat absensi Anda pada periode terpilih.'}
                 </p>
               </div>
@@ -715,30 +516,29 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
                 type="button"
                 disabled={attendance.length === 0}
                 onClick={() => void exportAttendanceExcel(attendance)}
-                className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#24724B] bg-[#F1ECE9] hover:bg-[#D7CEC9] border border-[#24724B]/40 rounded-xl cursor-pointer disabled:opacity-40 shrink-0"
-                title="Ekspor riwayat absensi ke file Excel"
+                className="w-9 h-9 flex items-center justify-center text-[#24724B] bg-[#F1ECE9] hover:bg-[#D7CEC9] border border-[#24724B]/40 rounded-xl transition-colors cursor-pointer disabled:opacity-40 shrink-0"
+                title="Ekspor riwayat absensi ke Excel"
+                aria-label="Ekspor riwayat absensi ke Excel"
               >
-                <FileSpreadsheet className="w-3.5 h-3.5" />
-                <span>Ekspor Excel</span>
+                <Download className="w-4 h-4" />
               </button>
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[660px] text-left border-collapse text-xs">
+              <table className="w-full min-w-[560px] text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-[#D7CEC9] text-[#6D5854]">
-                    <th className="py-2.5 px-3">Selfie</th>
+                    <th className="py-2.5 px-3">Foto Live</th>
                     <th className="py-2.5 px-3">Karyawan</th>
                     <th className="py-2.5 px-3">Jenis</th>
-                    <th className="py-2.5 px-3">Waktu</th>
-                    <th className="py-2.5 px-3">Koordinat & Akurasi</th>
-                    <th className="py-2.5 px-3">Peta</th>
+                    <th className="py-2.5 px-3">Tanggal &amp; Jam</th>
+                    <th className="py-2.5 px-3">Verifikasi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#D7CEC9]">
                   {paginatedAttendance.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-8 text-center text-[#6D5854]">
+                      <td colSpan={5} className="py-8 text-center text-[#6D5854]">
                         Belum ada catatan absensi pada periode ini.
                       </td>
                     </tr>
@@ -750,7 +550,7 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
                             type="button"
                             onClick={() => setPreviewPhoto(rec)}
                             className="w-10 h-10 rounded-full overflow-hidden border border-[#A34257]/60 cursor-pointer block"
-                            title="Lihat foto selfie lebih besar"
+                            title="Lihat foto absensi lebih besar"
                           >
                             <img
                               src={rec.photoUrl}
@@ -762,7 +562,9 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
                         <td className="py-2.5 px-3">
                           <p className="font-semibold text-[#4D2F2D]">{rec.employeeName}</p>
                           <p className="text-[11px] text-[#6D5854]">
-                            {rec.withinRadius ? 'Dalam Radius' : `Luar Radius (${rec.distanceMeters ?? '-'}m)`}
+                            {rec.source === 'offline-sync'
+                              ? 'Sinkron Offline'
+                              : 'Foto Real-Time'}
                           </p>
                         </td>
                         <td className="py-2.5 px-3">
@@ -785,22 +587,11 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
                             })}
                           </p>
                         </td>
-                        <td className="py-2.5 px-3 text-[#6D5854]">
-                          <p>
-                            {rec.latitude.toFixed(5)}, {rec.longitude.toFixed(5)}
-                          </p>
-                          <p className="text-[11px]">Akurasi ±{rec.accuracyMeters}m</p>
-                        </td>
                         <td className="py-2.5 px-3">
-                          <a
-                            href={`https://www.google.com/maps?q=${rec.latitude},${rec.longitude}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-[#A34257] hover:text-[#8C3448] font-medium"
-                          >
-                            <span>Buka Peta</span>
-                            <ExternalLink className="w-3 h-3" />
-                          </a>
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#24724B]/10 text-[#24724B] text-[11px] font-semibold">
+                            <ShieldCheck className="w-3.5 h-3.5" />
+                            <span>Kamera Langsung</span>
+                          </span>
                         </td>
                       </tr>
                     ))
@@ -868,19 +659,13 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
                 className="w-full max-h-80 object-cover rounded-xl border border-[#D7CEC9]"
               />
               <div className="flex items-center justify-between text-xs">
-                <span className="text-[#6D5854]">
-                  GPS: {previewPhoto.latitude.toFixed(5)}, {previewPhoto.longitude.toFixed(5)} (±
-                  {previewPhoto.accuracyMeters}m)
+                <span className="inline-flex items-center gap-1.5 text-[#24724B] font-semibold">
+                  <ShieldCheck className="w-4 h-4" />
+                  <span>Terverifikasi Kamera Langsung (Real-Time)</span>
                 </span>
-                <a
-                  href={`https://www.google.com/maps?q=${previewPhoto.latitude},${previewPhoto.longitude}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[#A34257] font-semibold flex items-center gap-1"
-                >
-                  <span>Google Maps</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
+                <span className="text-[#6D5854]">
+                  {previewPhoto.source === 'offline-sync' ? 'Sinkron Offline' : 'Live'}
+                </span>
               </div>
             </div>
           </div>

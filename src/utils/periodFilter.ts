@@ -123,3 +123,66 @@ export function compressImageFileToDataUrl(
     reader.readAsDataURL(file);
   });
 }
+export function formatDateTimeIndo(iso?: string, fallbackDate?: string): string {
+  const formatDateOnly = (raw?: string): string => {
+    const clean = (raw || '').trim().slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) {
+      const [y, m, d] = clean.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      if (!Number.isNaN(dt.getTime())) {
+        return dt.toLocaleDateString('id-ID', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+        });
+      }
+    }
+    return raw?.trim() || '-';
+  };
+
+  const candidate = (iso || '').trim();
+  const hasTime =
+    candidate.length > 10 && (candidate.includes('T') || /\d{1,2}:\d{2}/.test(candidate));
+  if (hasTime) {
+    const parsed = new Date(candidate);
+    if (!Number.isNaN(parsed.getTime())) {
+      const datePart = parsed.toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      });
+      const timePart = parsed
+        .toLocaleTimeString('id-ID', {
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        })
+        .replace(/\./g, ':');
+      return `${datePart}, ${timePart}`;
+    }
+  }
+
+  if (fallbackDate && fallbackDate.trim()) {
+    return formatDateOnly(fallbackDate);
+  }
+  if (candidate) {
+    return formatDateOnly(candidate);
+  }
+  return '-';
+}
+
+export function formatTimeOnlyIndo(iso?: string): string {
+  const candidate = (iso || '').trim();
+  const hasTime =
+    candidate.length > 10 && (candidate.includes('T') || /\d{1,2}:\d{2}/.test(candidate));
+  if (!hasTime) return '';
+  const parsed = new Date(candidate);
+  if (Number.isNaN(parsed.getTime())) return '';
+  return parsed
+    .toLocaleTimeString('id-ID', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    })
+    .replace(/\./g, ':');
+}

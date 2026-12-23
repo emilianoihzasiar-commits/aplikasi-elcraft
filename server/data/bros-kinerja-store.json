@@ -1,0 +1,70 @@
+{
+  "employees": [
+    {
+      "id": "emp-owner-1796999224885",
+      "username": "Emiliano",
+      "userRole": "owner",
+      "accountStatus": "active",
+      "hasAccount": true,
+      "name": "Emiliano",
+      "role": "Owner elcraft aksesoris",
+      "department": "Pemilik Brand",
+      "email": "emiliano@brosaccessories.id",
+      "phone": "-",
+      "location": "Workshop Pusat elcraft aksesoris",
+      "avatarUrl": "/src/assets/images/avatar_female_lead_1792315360062.jpg",
+      "bio": "Pemilik tunggal brand elcraft aksesoris — akses penuh pemantauan real-time, penetapan peran, dan persetujuan kinerja.",
+      "status": "Aktif",
+      "createdAt": "2026-12-11T14:27:04.885Z",
+      "passwordHash": "06b7ca087a6b709f0802f10703713eea:f757056295d26a53b54c623376a35b5ca8aa93fdb67766bea87f28492d1888378230521b58c5e3f7b5ee080cb7a18b9f559337e19d553f34ff1534a40b4434c0"
+    }
+  ],
+  "workLocation": {
+    "locationName": "Workshop Pusat elcraft aksesoris",
+    "latitude": -6.917464,
+    "longitude": 107.619123,
+    "radiusMeters": 150,
+    "enforceRadius": false,
+    "updatedBy": "Sistem Awal",
+    "updatedAt": "2026-12-09T08:03:00.000Z"
+  },
+  "attendance": [],
+  "products": [],
+  "production": [],
+  "tasks": [],
+  "activities": [
+    {
+      "id": "act-1796999224948",
+      "user": "Emiliano",
+      "avatarUrl": "/src/assets/images/avatar_female_lead_1792315360062.jpg",
+      "action": "Mengaktifkan akun tunggal Owner elcraft karyawan",
+      "target": "@Emiliano",
+      "timestamp": "Baru saja",
+      "statusType": "selesai"
+    }
+  ],
+  "driveSyncMeta": {
+    "targetEmail": "leoiainjember15@gmail.com",
+    "folderName": "elcraft karyawan Server",
+    "fileName": "elcraft-karyawan-central-db.json"
+  },
+  "reminderSettings": {
+    "ownerWhatsapp": "",
+    "ownerName": "Owner elcraft aksesoris",
+    "autoPushEnabled": true,
+    "autoWhatsappEnabled": true
+  },
+  "pushSubscriptions": [],
+  "vapidKeys": {
+    "publicKey": "BA2Z6tMvSWvPx1V-By7j5tC0BvkS1P-vJhEH6Dh-6Y79IBb5i8PozBk4JwjoKDCOdgJiLH3k1itiEyKWhQhswAg",
+    "privateKey": "h9cQcLrFOSQ8ZEWelwEKJWloddkPhUTrr8nj_v1LTcM"
+  },
+  "materials": [],
+  "procurement": [],
+  "violations": [],
+  "storeMeta": {
+    "revision": 1,
+    "isFreshSeed": false,
+    "lastMutatedAt": "2026-12-19T17:33:44.907Z"
+  }
+}

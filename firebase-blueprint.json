@@ -1,0 +1,363 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "Admin User",
+      "description": "Trusted UID allowlist entry granting full workspace management access in Firestore rules.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 200 },
+        "role": { "type": "string", "enum": ["owner", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    },
+    "WorkspaceMeta": {
+      "title": "Workspace Metadata",
+      "description": "Global permanent workspace configuration and sync metadata stored in Cloud Firestore.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerEmail": { "type": "string", "maxLength": 200 },
+        "schemaVersion": { "type": "number" },
+        "serverRevision": { "type": "number" },
+        "workLocation": { "type": "object" },
+        "reminderSettings": { "type": "object" },
+        "driveSyncMeta": { "type": "object" },
+        "counts": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerEmail", "schemaVersion", "serverRevision", "workLocation", "createdAt", "updatedAt"]
+    },
+    "EmployeeRecord": {
+      "title": "Employee Record",
+      "description": "Employee directory profile, role, status, and hashed login credential (owner/admin access only).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "maxLength": 80 },
+        "passwordHash": { "type": "string", "maxLength": 300 },
+        "userRole": { "type": "string", "enum": ["owner", "admin", "produksi", "konten", "gudang"] },
+        "accountStatus": { "type": "string", "enum": ["active", "pending", "rejected"] },
+        "hasAccount": { "type": "boolean" },
+        "name": { "type": "string", "maxLength": 160 },
+        "role": { "type": "string", "maxLength": 160 },
+        "department": { "type": "string", "maxLength": 160 },
+        "email": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 60 },
+        "location": { "type": "string", "maxLength": 200 },
+        "address": { "type": "string", "maxLength": 500 },
+        "tenure": { "type": "string", "maxLength": 120 },
+        "performanceNote": { "type": "string", "maxLength": 1000 },
+        "avatarUrl": { "type": "string", "maxLength": 2048 },
+        "bio": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["Aktif", "Cuti", "Menunggu Persetujuan"] },
+        "notificationsEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userRole", "accountStatus", "name", "role", "department", "status", "updatedAt"]
+    },
+    "AttendanceEntry": {
+      "title": "Attendance Entry",
+      "description": "Employee clock-in/clock-out attendance record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "employeeId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "employeeName": { "type": "string", "maxLength": 160 },
+        "employeeRole": { "type": "string", "enum": ["owner", "admin", "produksi", "konten", "gudang"] },
+        "type": { "type": "string", "enum": ["masuk", "pulang"] },
+        "timestamp": { "type": "string", "maxLength": 64 },
+        "date": { "type": "string", "maxLength": 20 },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "accuracyMeters": { "type": "number" },
+        "distanceMeters": { "type": "number" },
+        "withinRadius": { "type": "boolean" },
+        "photoUrl": { "type": "string", "maxLength": 2048 },
+        "captureMethod": { "type": "string", "maxLength": 40 },
+        "source": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "employeeId", "employeeName", "type", "timestamp", "date", "updatedAt"]
+    },
+    "ProductEntry": {
+      "title": "Product Master Entry",
+      "description": "Master product catalog item with bead BOM recipes and pricing.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sku": { "type": "string", "maxLength": 80 },
+        "name": { "type": "string", "maxLength": 200 },
+        "category": { "type": "string", "enum": ["Bros", "Cincin", "Gelang", "Kalung", "Lainnya"] },
+        "jasaPerPcs": { "type": "number" },
+        "nilaiJualPerPcs": { "type": "number" },
+        "hargaCoret": { "type": "number" },
+        "hargaFinalShopee": { "type": "number" },
+        "biayaBahanPerPcs": { "type": "number" },
+        "photoUrl": { "type": "string", "maxLength": 2048 },
+        "beads": { "type": "array" },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "syncedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "sku", "name", "category", "jasaPerPcs", "nilaiJualPerPcs", "biayaBahanPerPcs", "beads", "syncedAt"]
+    },
+    "ProductionEntry": {
+      "title": "Production Entry",
+      "description": "Employee production output record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 20 },
+        "timestamp": { "type": "string", "maxLength": 64 },
+        "employeeId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "employeeName": { "type": "string", "maxLength": 160 },
+        "productId": { "type": "string", "maxLength": 128 },
+        "productName": { "type": "string", "maxLength": 200 },
+        "category": { "type": "string", "enum": ["Bros", "Cincin", "Gelang", "Kalung", "Lainnya"] },
+        "qty": { "type": "number" },
+        "jasaPerPcs": { "type": "number" },
+        "nilaiJualPerPcs": { "type": "number" },
+        "totalJasa": { "type": "number" },
+        "totalNilai": { "type": "number" },
+        "totalBiayaBahan": { "type": "number" },
+        "attendanceId": { "type": "string", "maxLength": 128 },
+        "photoUrl": { "type": "string", "maxLength": 2048 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "source": { "type": "string", "maxLength": 40 },
+        "taskId": { "type": "string", "maxLength": 128 },
+        "taskItemId": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "date", "employeeId", "employeeName", "productName", "qty", "updatedAt"]
+    },
+    "MaterialEntry": {
+      "title": "Material Stock Entry",
+      "description": "Raw material and bead inventory record with supplier metadata.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "barcode": { "type": "string", "maxLength": 120 },
+        "name": { "type": "string", "maxLength": 240 },
+        "variant": { "type": "string", "maxLength": 160 },
+        "photoUrl": { "type": "string", "maxLength": 2048 },
+        "quantity": { "type": "number" },
+        "unit": { "type": "string", "maxLength": 60 },
+        "purchaseUnit": { "type": "string", "maxLength": 60 },
+        "conversionFactor": { "type": "number" },
+        "purchasePrice": { "type": "number" },
+        "unitPrice": { "type": "number" },
+        "pricePerPcs": { "type": "number" },
+        "minStock": { "type": "number" },
+        "supplierName": { "type": "string", "maxLength": 200 },
+        "supplierChannel": { "type": "string", "enum": ["toko_offline", "whatsapp", "online"] },
+        "supplierWhatsapp": { "type": "string", "maxLength": 60 },
+        "supplierAddress": { "type": "string", "maxLength": 400 },
+        "supplierNotes": { "type": "string", "maxLength": 600 },
+        "notes": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "updatedBy": { "type": "string", "maxLength": 160 },
+        "syncedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "barcode", "name", "quantity", "unit", "supplierName", "supplierChannel", "syncedAt"]
+    },
+    "StockMovementEntry": {
+      "title": "Stock Movement Ledger Entry",
+      "description": "Immutable append-only stock movement audit trail record tracking every warehouse quantity change.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "materialId": { "type": "string", "maxLength": 128 },
+        "materialName": { "type": "string", "maxLength": 240 },
+        "barcode": { "type": "string", "maxLength": 120 },
+        "type": { "type": "string", "enum": ["in_procurement", "in_initial", "adjust_in", "adjust_out", "opname", "edit", "import", "delete"] },
+        "qtyBefore": { "type": "number" },
+        "delta": { "type": "number" },
+        "qtyAfter": { "type": "number" },
+        "unit": { "type": "string", "maxLength": 60 },
+        "reason": { "type": "string", "maxLength": 400 },
+        "referenceId": { "type": "string", "maxLength": 128 },
+        "actorId": { "type": "string", "maxLength": 128 },
+        "actorName": { "type": "string", "maxLength": 160 },
+        "actorRole": { "type": "string", "enum": ["owner", "admin", "produksi", "konten", "gudang"] },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "syncedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "materialId", "materialName", "barcode", "type", "qtyBefore", "delta", "qtyAfter", "unit", "reason", "actorId", "actorName", "actorRole", "createdAt", "syncedAt"]
+    },
+    "ProcurementEntry": {
+      "title": "Procurement Entry",
+      "description": "Procurement proposal and purchase log with ACC status and ETA.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 20 },
+        "estimatedArrival": { "type": "string", "maxLength": 20 },
+        "itemName": { "type": "string", "maxLength": 240 },
+        "materialId": { "type": "string", "maxLength": 128 },
+        "qty": { "type": "number" },
+        "unit": { "type": "string", "maxLength": 60 },
+        "conversionFactor": { "type": "number" },
+        "targetStockUnit": { "type": "string", "maxLength": 60 },
+        "unitPrice": { "type": "number" },
+        "totalPrice": { "type": "number" },
+        "channel": { "type": "string", "enum": ["toko_offline", "whatsapp", "online"] },
+        "storeName": { "type": "string", "maxLength": 200 },
+        "storeWhatsapp": { "type": "string", "maxLength": 60 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "deliveryStatus": { "type": "string", "enum": ["in_transit", "received"] },
+        "requestedBy": { "type": "string", "maxLength": 160 },
+        "requestedById": { "type": "string", "maxLength": 128 },
+        "requestedAt": { "type": "string", "maxLength": 64 },
+        "reviewedBy": { "type": "string", "maxLength": 160 },
+        "reviewedById": { "type": "string", "maxLength": 128 },
+        "reviewedAt": { "type": "string", "maxLength": 64 },
+        "reviewNote": { "type": "string", "maxLength": 600 },
+        "recordedToStock": { "type": "boolean" },
+        "receivedBy": { "type": "string", "maxLength": 160 },
+        "receivedById": { "type": "string", "maxLength": 128 },
+        "receivedAt": { "type": "string", "maxLength": 64 },
+        "receivedQty": { "type": "number" },
+        "receiveNote": { "type": "string", "maxLength": 600 },
+        "arrivalReminderSentAt": { "type": "string", "maxLength": 20 },
+        "recordedBy": { "type": "string", "maxLength": 160 },
+        "recordedById": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "syncedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "date", "itemName", "qty", "unit", "storeName", "channel", "syncedAt"]
+    },
+    "ViolationEntry": {
+      "title": "Violation Entry",
+      "description": "Employee violation points and penalty log.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "employeeId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "employeeName": { "type": "string", "maxLength": 160 },
+        "date": { "type": "string", "maxLength": 20 },
+        "points": { "type": "number" },
+        "penaltyAmount": { "type": "number" },
+        "reason": { "type": "string", "maxLength": 1000 },
+        "recordedBy": { "type": "string", "maxLength": 160 },
+        "recordedById": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "syncedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "employeeId", "employeeName", "date", "points", "penaltyAmount", "reason", "syncedAt"]
+    },
+    "TaskEntry": {
+      "title": "Task Entry",
+      "description": "Employee work task and production target entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 240 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "taskType": { "type": "string", "enum": ["umum", "produksi"] },
+        "assigneeId": { "type": "string", "maxLength": 128 },
+        "assigneeName": { "type": "string", "maxLength": 160 },
+        "assigneeAvatar": { "type": "string", "maxLength": 2048 },
+        "assigneeRole": { "type": "string", "enum": ["owner", "admin", "produksi", "konten", "gudang"] },
+        "productionItems": { "type": "array" },
+        "priority": { "type": "string", "enum": ["Low", "Medium", "High"] },
+        "deadline": { "type": "string", "maxLength": 64 },
+        "status": { "type": "string", "enum": ["selesai", "proses", "terlambat"] },
+        "progressPercent": { "type": "number" },
+        "accStatus": { "type": "string", "enum": ["none", "pending", "approved", "rejected"] },
+        "accRequestedAt": { "type": "string", "maxLength": 64 },
+        "accRequestedBy": { "type": "string", "maxLength": 160 },
+        "accRequestNote": { "type": "string", "maxLength": 1000 },
+        "accReviewedAt": { "type": "string", "maxLength": 64 },
+        "accReviewedBy": { "type": "string", "maxLength": 160 },
+        "accReviewNote": { "type": "string", "maxLength": 1000 },
+        "proofPhotoUrl": { "type": "string", "maxLength": 2048 },
+        "proofLink": { "type": "string", "maxLength": 2048 },
+        "completedAt": { "type": "string", "maxLength": 64 },
+        "createdBy": { "type": "string", "maxLength": 160 },
+        "selfSubmitted": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "reminderEnabled": { "type": "boolean" },
+        "reminderAt": { "type": "string", "maxLength": 64 },
+        "reminderChannelPush": { "type": "boolean" },
+        "reminderChannelWhatsapp": { "type": "boolean" },
+        "reminderTarget": { "type": "string", "enum": ["owner", "assignee", "both"] },
+        "reminderSentAt": { "type": "string", "maxLength": 64 },
+        "syncedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "assigneeId", "assigneeName", "priority", "deadline", "status", "progressPercent", "syncedAt"]
+    },
+    "ActivityEntry": {
+      "title": "Activity Entry",
+      "description": "Audit log activity feed entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "user": { "type": "string", "maxLength": 160 },
+        "avatarUrl": { "type": "string", "maxLength": 2048 },
+        "action": { "type": "string", "maxLength": 500 },
+        "target": { "type": "string", "maxLength": 500 },
+        "timestamp": { "type": "string", "maxLength": 64 },
+        "statusType": { "type": "string", "enum": ["selesai", "proses", "terlambat"] },
+        "syncedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "user", "action", "target", "timestamp", "syncedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Explicitly authorized admin UIDs allowed to manage the permanent cloud workspace."
+    },
+    "/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/WorkspaceMeta" },
+      "description": "Permanent workspace metadata document storing settings, revision counter, and backup counts."
+    },
+    "/workspaces/{workspaceId}/employees/{recordId}": {
+      "schema": { "$ref": "#/entities/EmployeeRecord" },
+      "description": "Permanent employee directory records including PII and hashed credentials (owner/admin only)."
+    },
+    "/workspaces/{workspaceId}/attendance/{recordId}": {
+      "schema": { "$ref": "#/entities/AttendanceEntry" },
+      "description": "Permanent employee attendance records."
+    },
+    "/workspaces/{workspaceId}/products/{recordId}": {
+      "schema": { "$ref": "#/entities/ProductEntry" },
+      "description": "Permanent product master catalog items and bead recipes."
+    },
+    "/workspaces/{workspaceId}/production/{recordId}": {
+      "schema": { "$ref": "#/entities/ProductionEntry" },
+      "description": "Permanent production output logs."
+    },
+    "/workspaces/{workspaceId}/materials/{recordId}": {
+      "schema": { "$ref": "#/entities/MaterialEntry" },
+      "description": "Permanent raw material and stock records."
+    },
+    "/workspaces/{workspaceId}/stockMovements/{recordId}": {
+      "schema": { "$ref": "#/entities/StockMovementEntry" },
+      "description": "Immutable append-only stock movement audit trail ledger."
+    },
+    "/workspaces/{workspaceId}/procurement/{recordId}": {
+      "schema": { "$ref": "#/entities/ProcurementEntry" },
+      "description": "Permanent procurement proposals and approved purchase logs."
+    },
+    "/workspaces/{workspaceId}/violations/{recordId}": {
+      "schema": { "$ref": "#/entities/ViolationEntry" },
+      "description": "Permanent employee violation point logs."
+    },
+    "/workspaces/{workspaceId}/tasks/{recordId}": {
+      "schema": { "$ref": "#/entities/TaskEntry" },
+      "description": "Permanent task assignments and ACC status."
+    },
+    "/workspaces/{workspaceId}/activities/{recordId}": {
+      "schema": { "$ref": "#/entities/ActivityEntry" },
+      "description": "Permanent recent activity audit log entries."
+    }
+  }
+}

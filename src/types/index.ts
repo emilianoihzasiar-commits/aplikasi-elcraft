@@ -4,10 +4,10 @@ export type AccountStatus = 'active' | 'pending' | 'rejected';
 export type ProductCategory = 'Bros' | 'Cincin' | 'Gelang' | 'Kalung' | 'Lainnya';
 
 export const EMPLOYEE_GROUPS = [
-  'Bros (Sarangan & Lem)',
-  'Gelang',
-  'Kalung',
-  'Karyawan Lain-lain',
+  'Tim Produksi',
+  'Tim Konten',
+  'Admin',
+  'Tim Gudang',
 ] as const;
 
 export type EmployeeGroup = (typeof EMPLOYEE_GROUPS)[number];
@@ -47,6 +47,7 @@ export interface Employee {
   avatarUrl: string;
   bio: string;
   status: 'Aktif' | 'Cuti' | 'Menunggu Persetujuan';
+  notificationsEnabled?: boolean;
   createdAt: string;
 }
 
@@ -81,12 +82,13 @@ export interface AttendanceRecord {
   type: AttendanceType;
   timestamp: string; // ISO string
   date: string; // YYYY-MM-DD
-  latitude: number;
-  longitude: number;
-  accuracyMeters: number;
+  latitude?: number;
+  longitude?: number;
+  accuracyMeters?: number;
   distanceMeters?: number;
-  withinRadius: boolean;
+  withinRadius?: boolean;
   photoUrl: string;
+  captureMethod?: 'live-camera';
   source?: 'live' | 'offline-sync';
 }
 
@@ -108,6 +110,7 @@ export interface ProductMaster {
   hargaCoret?: number;
   hargaFinalShopee?: number;
   biayaBahanPerPcs: number;
+  photoUrl?: string;
   beads: BeadIngredient[];
   updatedAt: string;
 }
@@ -130,25 +133,63 @@ export interface ProductionRecord {
   attendanceId?: string;
   photoUrl?: string;
   notes?: string;
-  source?: 'manual' | 'excel-import' | 'ai-import';
+  source?: 'manual' | 'excel-import' | 'ai-import' | 'task-acc';
+  taskId?: string;
+  taskItemId?: string;
+}
+
+export type ReminderTarget = 'owner' | 'assignee' | 'both';
+export type TaskType = 'umum' | 'produksi';
+export type TaskAccStatus = 'none' | 'pending' | 'approved' | 'rejected';
+
+export interface ProductionTaskItem {
+  id: string;
+  productId?: string;
+  productName: string;
+  qty: number;
+  completed: boolean;
+  completedAt?: string;
+  completedBy?: string;
+  accStatus?: TaskAccStatus;
+  accReviewedAt?: string;
+  accReviewedBy?: string;
+  accReviewNote?: string;
+  productionRecordId?: string;
 }
 
 export interface Task {
   id: string;
   title: string;
   description?: string;
+  taskType?: TaskType;
   assigneeId: string;
   assigneeName: string;
   assigneeAvatar: string;
+  assigneeRole?: UserRole;
+  productionItems?: ProductionTaskItem[];
   priority: TaskPriority;
   deadline: string; // YYYY-MM-DD or readable date
   status: TaskStatus;
   progressPercent: number;
+  accStatus?: TaskAccStatus;
+  accRequestedAt?: string;
+  accRequestedBy?: string;
+  accRequestNote?: string;
+  accReviewedAt?: string;
+  accReviewedBy?: string;
+  accReviewNote?: string;
   proofPhotoUrl?: string;
   proofLink?: string;
   completedAt?: string;
   createdBy?: string;
+  selfSubmitted?: boolean;
   createdAt: string;
+  reminderEnabled?: boolean;
+  reminderAt?: string; // ISO datetime string
+  reminderChannelPush?: boolean;
+  reminderChannelWhatsapp?: boolean;
+  reminderTarget?: ReminderTarget;
+  reminderSentAt?: string;
 }
 
 export interface ActivityItem {
@@ -190,6 +231,128 @@ export interface ProcurementAnalysisResult {
   totalEstimatedBudget: number;
 }
 
+export type ProcurementChannel = 'toko_offline' | 'whatsapp' | 'online';
+export type ProcurementStatus = 'pending' | 'approved' | 'rejected';
+export type ProcurementDeliveryStatus = 'in_transit' | 'received';
+
+export interface ProcurementRecord {
+  id: string;
+  date: string; // YYYY-MM-DD
+  estimatedArrival?: string; // YYYY-MM-DD
+  itemName: string;
+  materialId?: string;
+  qty: number;
+  unit: string;
+  conversionFactor?: number; // 1 unit beli = conversionFactor targetStockUnit
+  targetStockUnit?: string;
+  unitPrice: number;
+  totalPrice: number;
+  channel: ProcurementChannel;
+  storeName: string;
+  storeWhatsapp?: string;
+  notes?: string;
+  status?: ProcurementStatus; // undefined treated as 'approved' for legacy records
+  deliveryStatus?: ProcurementDeliveryStatus; // 'in_transit' after ACC until arrival is ACC'd
+  requestedBy?: string;
+  requestedById?: string;
+  requestedAt?: string;
+  reviewedBy?: string;
+  reviewedById?: string;
+  reviewedAt?: string;
+  reviewNote?: string;
+  recordedToStock?: boolean;
+  receivedBy?: string;
+  receivedById?: string;
+  receivedAt?: string;
+  receivedQty?: number;
+  receiveNote?: string;
+  arrivalReminderSentAt?: string; // YYYY-MM-DD of last daily arrival reminder sent
+  recordedBy: string;
+  recordedById: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export function getProcurementDeliveryStatus(
+  rec: Pick<ProcurementRecord, 'status' | 'deliveryStatus' | 'recordedToStock'>
+): ProcurementDeliveryStatus | null {
+  const st = rec.status || 'approved';
+  if (st !== 'approved') return null;
+  if (rec.deliveryStatus === 'in_transit' || rec.deliveryStatus === 'received') {
+    return rec.deliveryStatus;
+  }
+  return rec.recordedToStock ? 'received' : 'in_transit';
+}
+
+export interface MaterialStockItem {
+  id: string;
+  barcode: string;
+  name: string;
+  variant?: string;
+  photoUrl?: string;
+  quantity: number;
+  unit: string;
+  purchaseUnit?: string;
+  conversionFactor?: number; // 1 purchaseUnit = conversionFactor unit
+  purchasePrice?: number;
+  unitPrice?: number;
+  pricePerPcs?: number;
+  minStock?: number;
+  supplierName: string;
+  supplierChannel: ProcurementChannel;
+  supplierWhatsapp?: string;
+  supplierAddress?: string;
+  supplierNotes?: string;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+  updatedBy?: string;
+}
+
+export type StockMovementType =
+  | 'in_procurement'
+  | 'in_initial'
+  | 'adjust_in'
+  | 'adjust_out'
+  | 'opname'
+  | 'edit'
+  | 'import'
+  | 'delete';
+
+export interface StockMovementRecord {
+  id: string;
+  materialId: string;
+  materialName: string;
+  barcode: string;
+  type: StockMovementType;
+  qtyBefore: number;
+  delta: number;
+  qtyAfter: number;
+  unit: string;
+  reason: string;
+  referenceId?: string;
+  actorId: string;
+  actorName: string;
+  actorRole: UserRole;
+  createdAt: string;
+}
+
+export const VIOLATION_PENALTY_PER_POINT = 10000;
+
+export interface ViolationRecord {
+  id: string;
+  employeeId: string;
+  employeeName: string;
+  date: string; // YYYY-MM-DD
+  points: number; // positive integer; 1 represents -1 poin (= Rp 10.000)
+  penaltyAmount: number; // points * VIOLATION_PENALTY_PER_POINT
+  reason: string;
+  recordedBy: string;
+  recordedById: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface AiImportRow {
   rowId: string;
   date: string;
@@ -217,16 +380,46 @@ export interface PerformancePeriod {
   rate: number;
 }
 
+export interface DriveBackupCounts {
+  employees: number;
+  attendance: number;
+  products: number;
+  production: number;
+  materials: number;
+  stockMovements?: number;
+  procurement: number;
+  tasks: number;
+  violations: number;
+  activities: number;
+  photos: number;
+}
+
 export interface DriveSyncMeta {
   targetEmail: string;
   connectedEmail?: string;
   folderId?: string;
   folderName?: string;
+  mediaFolderId?: string;
   fileId?: string;
   fileName?: string;
   lastSyncedAt?: string;
   lastDirection?: 'push' | 'pull';
+  lastMode?: 'manual' | 'auto';
   lastSyncedBy?: string;
+  photosSyncedCount?: number;
+  lastCounts?: DriveBackupCounts;
+}
+
+export interface FirestoreSyncState {
+  status: 'idle' | 'signed_out' | 'connecting' | 'syncing' | 'restoring' | 'synced' | 'error';
+  email?: string | null;
+  lastSyncedAt?: string;
+  lastRestoredAt?: string;
+  serverRevision?: number;
+  cloudRevision?: number;
+  message?: string;
+  counts?: Omit<DriveBackupCounts, 'photos'>;
+  needsLogin?: boolean;
 }
 
 export interface GoogleCalendarEvent {
@@ -241,4 +434,42 @@ export interface GoogleCalendarEvent {
   end: string;
 }
 
+export interface ReminderSettings {
+  ownerWhatsapp: string;
+  ownerName?: string;
+  autoPushEnabled: boolean;
+  autoWhatsappEnabled: boolean;
+  updatedAt?: string;
+}
+
+export interface WhatsappGatewayStatus {
+  mode: 'meta-cloud' | 'webhook' | 'wa-link';
+  configured: boolean;
+  label: string;
+}
+
+export type TaskAlertKind =
+  | 'task-assigned'
+  | 'task-reminder'
+  | 'production-peer-info'
+  | 'acc-request'
+  | 'acc-approved'
+  | 'acc-rejected'
+  | 'procurement-request'
+  | 'procurement-approved'
+  | 'procurement-rejected'
+  | 'procurement-arrival-reminder'
+  | 'procurement-received';
+
+export interface TaskReminderAlert {
+  taskId: string;
+  title: string;
+  body: string;
+  assigneeName: string;
+  deadline: string;
+  priority: TaskPriority;
+  triggeredAt: string;
+  kind?: TaskAlertKind;
+  requesterName?: string;
+}
 

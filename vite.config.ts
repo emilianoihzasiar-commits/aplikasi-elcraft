@@ -5,8 +5,12 @@ import path from 'path';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
-export default defineConfig(() => {
+export default defineConfig(({command}) => {
+  const buildId = command === 'build' ? Date.now().toString(36) : 'dev';
   return {
+    define: {
+      __APP_BUILD_ID__: JSON.stringify(buildId),
+    },
     plugins: [
       react(),
       tailwindcss(),
@@ -18,13 +22,14 @@ export default defineConfig(() => {
           'pwa-192x192.png',
           'pwa-512x512.png',
           'pwa-maskable-512x512.png',
+          'sw-push.js',
         ],
         manifest: {
           id: '/',
           name: 'elcraft karyawan — elcraft aksesoris',
           short_name: 'elcraft karyawan',
           description:
-            'Aplikasi pemantau kinerja, absensi GPS selfie kamera langsung, hasil produksi manik-manik, tugas, dan analisis kulakan AI untuk elcraft aksesoris.',
+            'Aplikasi pemantau kinerja, absensi selfie kamera depan, hasil produksi manik-manik, tugas, pengingat HP & WhatsApp untuk elcraft aksesoris.',
           theme_color: '#E3DEDB',
           background_color: '#E3DEDB',
           display: 'standalone',
@@ -54,9 +59,10 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
-          maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+          maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
+          importScripts: ['/sw-push.js'],
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2,mjs}'],
-          navigateFallbackDenylist: [/^\/api\//],
+          navigateFallbackDenylist: [/^\/api\//, /^\/__\//, /^\/version\.json$/],
           cleanupOutdatedCaches: true,
           clientsClaim: true,
           skipWaiting: true,
@@ -111,6 +117,13 @@ export default defineConfig(() => {
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+          }
+          if (fs.existsSync(distDir)) {
+            fs.writeFileSync(
+              path.join(distDir, 'version.json'),
+              JSON.stringify({buildId}),
+              'utf-8'
+            );
           }
         },
       },

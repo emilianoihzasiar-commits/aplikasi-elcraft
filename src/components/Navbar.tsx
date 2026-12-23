@@ -5,6 +5,7 @@ import {
   Menu,
   Plus,
   Radio,
+  UserPlus,
   X,
 } from 'lucide-react';
 import type { AuthUser, UserRole } from '../types';
@@ -17,17 +18,22 @@ interface NavbarProps {
   currentUser: AuthUser;
   realtimeConnected: boolean;
   offlineQueueCount: number;
+  pendingAccCount?: number;
+  pendingProcurementCount?: number;
+  lowStockCount?: number;
+  myViolationPoints?: number;
   onOpenAddTask: () => void;
+  onOpenAddEmployee?: () => void;
   onOpenGuide: () => void;
   onLogout: () => void;
 }
 
 const ROLE_LABELS: Record<UserRole, string> = {
   owner: 'Owner',
-  admin: 'Admin Sistem',
+  admin: 'Admin',
   produksi: 'Tim Produksi',
   konten: 'Tim Konten',
-  gudang: 'Kepala Gudang',
+  gudang: 'Tim Gudang',
 };
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -36,7 +42,12 @@ export const Navbar: React.FC<NavbarProps> = ({
   currentUser,
   realtimeConnected,
   offlineQueueCount,
+  pendingAccCount = 0,
+  pendingProcurementCount = 0,
+  lowStockCount = 0,
+  myViolationPoints = 0,
   onOpenAddTask,
+  onOpenAddEmployee,
   onOpenGuide,
   onLogout,
 }) => {
@@ -46,18 +57,24 @@ export const Navbar: React.FC<NavbarProps> = ({
   const canSeeProcurement = isManager || currentUser.role === 'gudang';
 
   const navItems = [
-    ...(isManager ? [{ id: 'dashboard', label: 'Dashboard' }] : []),
+    ...(isManager
+      ? [
+          { id: 'dashboard', label: 'Beranda' },
+          { id: 'karyawan', label: 'Karyawan' },
+        ]
+      : []),
     { id: 'absensi', label: 'Absensi' },
     { id: 'produksi', label: 'Produksi' },
     { id: 'produk', label: 'Produk & Manik' },
     ...(canSeeProcurement ? [{ id: 'kulakan', label: 'Kulakan AI' }] : []),
     { id: 'tugas', label: 'Tugas' },
+    ...(!isManager ? [{ id: 'poin', label: 'Poin Saya' }] : []),
     ...(isManager ? [{ id: 'kalender', label: 'Kalender' }] : []),
     { id: 'aktivitas', label: 'Aktivitas' },
   ];
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-[#E3DEDB]/95 backdrop-blur-md border-b border-[#D7CEC9]">
+    <header className="sticky top-0 z-40 w-full bg-[#E3DEDB]/95 backdrop-blur-md border-b border-[#D7CEC9] pt-[var(--safe-top)] pl-[var(--safe-left)] pr-[var(--safe-right)]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between gap-4 h-16 sm:h-18">
           {/* Brand Logo */}
@@ -93,6 +110,29 @@ export const Navbar: React.FC<NavbarProps> = ({
                   }`}
                 >
                   {item.label}
+                  {item.id === 'produk' && canSeeProcurement && lowStockCount > 0 && (
+                    <span
+                      title={`${lowStockCount} bahan stok habis / menipis`}
+                      className="ml-1.5 px-1.5 py-0.5 rounded bg-[#9E630B] text-white text-[10px] font-bold tabular-nums"
+                    >
+                      {lowStockCount}
+                    </span>
+                  )}
+                  {item.id === 'kulakan' && pendingProcurementCount > 0 && (
+                    <span className="ml-1.5 px-1.5 py-0.5 rounded bg-[#B83B44] text-white text-[10px] font-bold tabular-nums">
+                      {pendingProcurementCount}
+                    </span>
+                  )}
+                  {item.id === 'tugas' && pendingAccCount > 0 && (
+                    <span className="ml-1.5 px-1.5 py-0.5 rounded bg-[#A34257] text-white text-[10px] font-bold tabular-nums">
+                      {pendingAccCount}
+                    </span>
+                  )}
+                  {item.id === 'poin' && myViolationPoints > 0 && (
+                    <span className="ml-1.5 px-1.5 py-0.5 rounded bg-[#B83B44] text-white text-[10px] font-bold tabular-nums">
+                      -{myViolationPoints}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -160,11 +200,24 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {/* Mobile Buttons */}
           <div className="flex items-center gap-2 lg:hidden">
+            {!isManager && myViolationPoints > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('poin');
+                  setMobileMenuOpen(false);
+                }}
+                className="px-2.5 py-2 text-xs font-bold text-white bg-[#B83B44] rounded-lg cursor-pointer tabular-nums"
+                aria-label={`Poin pelanggaran saya: -${myViolationPoints}`}
+              >
+                -{myViolationPoints} poin
+              </button>
+            )}
             {isManager && (
               <button
                 type="button"
                 onClick={onOpenAddTask}
-                className="p-2 text-[#4D2F2D] bg-[#F2B6C0] rounded-lg cursor-pointer"
+                className="p-2.5 text-[#4D2F2D] bg-[#F2B6C0] rounded-lg cursor-pointer"
                 aria-label="Tambah Tugas"
               >
                 <Plus className="w-4 h-4" />
@@ -173,7 +226,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-lg bg-[#FAF7F5] border border-[#D7CEC9] text-[#4D2F2D] cursor-pointer"
+              className="p-2.5 rounded-lg bg-[#FAF7F5] border border-[#D7CEC9] text-[#4D2F2D] cursor-pointer"
               aria-label="Menu"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -184,7 +237,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="lg:hidden border-b border-[#D7CEC9] bg-[#FAF7F5] px-4 pt-3 pb-5 space-y-2">
+        <div className="lg:hidden border-b border-[#D7CEC9] bg-[#FAF7F5] px-4 pt-3 pb-[calc(1.25rem+var(--safe-bottom))] space-y-2 max-h-[calc(100dvh-4.5rem-var(--safe-top))] overflow-y-auto">
           <div className="flex items-center justify-between pb-3 mb-2 border-b border-[#D7CEC9]">
             <div className="flex items-center gap-2.5">
               <img
@@ -226,11 +279,45 @@ export const Navbar: React.FC<NavbarProps> = ({
                       : 'text-[#3B2321] bg-[#F1ECE9] border border-[#D7CEC9]'
                   }`}
                 >
-                  {item.label}
+                  <span>{item.label}</span>
+                  {item.id === 'produk' && canSeeProcurement && lowStockCount > 0 && (
+                    <span className="ml-1.5 px-1.5 py-0.5 rounded bg-[#9E630B] text-white text-[10px] font-bold tabular-nums">
+                      {lowStockCount}
+                    </span>
+                  )}
+                  {item.id === 'kulakan' && pendingProcurementCount > 0 && (
+                    <span className="ml-1.5 px-1.5 py-0.5 rounded bg-[#B83B44] text-white text-[10px] font-bold tabular-nums">
+                      {pendingProcurementCount}
+                    </span>
+                  )}
+                  {item.id === 'tugas' && pendingAccCount > 0 && (
+                    <span className="ml-1.5 px-1.5 py-0.5 rounded bg-[#A34257] text-white text-[10px] font-bold tabular-nums">
+                      {pendingAccCount}
+                    </span>
+                  )}
+                  {item.id === 'poin' && myViolationPoints > 0 && (
+                    <span className="ml-1.5 px-1.5 py-0.5 rounded bg-[#B83B44] text-white text-[10px] font-bold tabular-nums">
+                      -{myViolationPoints}
+                    </span>
+                  )}
                 </button>
               );
             })}
           </div>
+
+          {isManager && onOpenAddEmployee && (
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onOpenAddEmployee();
+              }}
+              className="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold text-[#4D2F2D] bg-[#F2B6C0] hover:bg-[#E89EA9] cursor-pointer transition-colors"
+            >
+              <UserPlus className="w-4 h-4" />
+              <span>Tambah Karyawan</span>
+            </button>
+          )}
 
           <div className="pt-2 border-t border-[#D7CEC9]">
             <PWAInstallButton variant="mobile" />

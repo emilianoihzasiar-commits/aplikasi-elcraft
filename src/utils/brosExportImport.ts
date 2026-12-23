@@ -1,5 +1,6 @@
 import writeXlsxFile, { type Row, type Sheet } from 'write-excel-file/browser';
 import readXlsxFile from 'read-excel-file/browser';
+import { unzipSync, strFromU8 } from 'fflate';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import * as pdfjsLib from 'pdfjs-dist';
@@ -9,14 +10,19 @@ import type {
   BeadIngredient,
   BeadUsageSummary,
   Employee,
+  MaterialStockItem,
   PeriodFilter,
+  ProcurementChannel,
+  ProcurementRecord,
   ProductCategory,
   ProductMaster,
   ProductionRecord,
+  StockMovementRecord,
+  StockMovementType,
   Task,
   UserRole,
 } from '../types';
-import { formatRupiah, getDateRangeForFilter } from './periodFilter';
+import { compressImageFileToDataUrl, formatRupiah, getDateRangeForFilter } from './periodFilter';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
@@ -533,23 +539,19 @@ export async function exportFullReportExcel(params: {
       { width: 14 },
       { width: 12 },
       { width: 24 },
-      { width: 10 },
+      { width: 12 },
+      { width: 28 },
       { width: 22 },
-      { width: 14 },
-      { width: 14 },
-      { width: 42 },
     ],
     data: [
-      headerRow(['Tanggal', 'Waktu', 'Karyawan', 'Jenis', 'Koordinat GPS', 'Akurasi (m)', 'Status Radius', 'Tautan Peta']),
+      headerRow(['Tanggal', 'Waktu', 'Karyawan', 'Jenis', 'Metode Foto', 'Status']),
       ...attendance.map((a) => [
         cell(a.date),
         cell(new Date(a.timestamp).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })),
         cell(a.employeeName),
         cell(a.type === 'masuk' ? 'Masuk' : 'Pulang'),
-        cell(`${a.latitude.toFixed(5)}, ${a.longitude.toFixed(5)}`),
-        cell(a.accuracyMeters),
-        cell(a.withinRadius ? 'Dalam Radius' : 'Luar Radius'),
-        cell(`https://www.google.com/maps?q=${a.latitude},${a.longitude}`),
+        cell('Kamera Langsung (Real-Time)'),
+        cell(a.source === 'offline-sync' ? 'Sinkron Offline' : 'Terverifikasi Live'),
       ]),
     ],
   };
@@ -603,8 +605,23 @@ export async function exportFullReportExcel(params: {
         cell(t.assigneeName),
         cell(t.deadline),
         cell(t.priority),
-        cell(t.status === 'selesai' ? 'Selesai' : t.status === 'proses' ? 'Proses' : 'Terlambat'),
-        cell(t.proofLink || (t.proofPhotoUrl ? 'Terlampir Foto Bukti' : '-')),
+        cell(
+          t.status === 'selesai'
+            ? 'Selesai'
+            : t.accStatus === 'pending'
+            ? 'Menunggu ACC'
+            : t.status === 'proses'
+            ? 'Proses'
+            : 'Terlambat'
+        ),
+        cell(
+          t.proofLink ||
+            (t.proofPhotoUrl
+              ? 'Terlampir Foto Bukti'
+              : t.accStatus === 'approved'
+              ? `Di-ACC (${t.accReviewedBy || 'Admin'})`
+              : '-')
+        ),
       ]),
     ],
   };
@@ -847,19 +864,18 @@ export async function exportFullReportPdf(params: {
     new Date(a.timestamp).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
     a.employeeName,
     a.type === 'masuk' ? 'Masuk' : 'Pulang',
-    `${a.latitude.toFixed(4)}, ${a.longitude.toFixed(4)}`,
-    `±${a.accuracyMeters}m`,
-    a.withinRadius ? 'Valid' : 'Luar Radius',
+    'Kamera Langsung (Real-Time)',
+    a.source === 'offline-sync' ? 'Sinkron Offline' : 'Live',
   ]);
 
   if (attBody.length > 0) {
     doc.addPage();
     doc.setTextColor(24, 27, 34);
     doc.setFontSize(12);
-    doc.text('Rekap Absensi GPS (Maks. 40 Log Teratas)', 14, 16);
+    doc.text('Rekap Absensi Real-Time (Maks. 40 Log Teratas)', 14, 16);
     autoTable(doc, {
       startY: 22,
-      head: [['Tanggal', 'Jam', 'Karyawan', 'Jenis', 'Koordinat', 'Akurasi', 'Radius']],
+      head: [['Tanggal', 'Jam', 'Karyawan', 'Jenis', 'Metode Foto', 'Status']],
       body: attBody,
       theme: 'striped',
       headStyles: { fillColor: [92, 68, 56], textColor: [245, 163, 196] },
@@ -1168,12 +1184,9 @@ export async function exportAttendanceExcel(
       { width: 13 },
       { width: 10 },
       { width: 24 },
-      { width: 10 },
+      { width: 12 },
+      { width: 28 },
       { width: 22 },
-      { width: 14 },
-      { width: 15 },
-      { width: 14 },
-      { width: 42 },
     ],
     data: [
       headerRow([
@@ -1181,11 +1194,8 @@ export async function exportAttendanceExcel(
         'Waktu',
         'Karyawan',
         'Jenis',
-        'Koordinat GPS',
-        'Akurasi (m)',
-        'Status Radius',
-        'Jarak (m)',
-        'Tautan Peta',
+        'Metode Foto',
+        'Status',
       ]),
       ...attendance.map((a) => [
         cell(a.date),
@@ -1197,11 +1207,8 @@ export async function exportAttendanceExcel(
         ),
         cell(a.employeeName),
         cell(a.type === 'masuk' ? 'Masuk' : 'Pulang'),
-        cell(`${a.latitude.toFixed(5)}, ${a.longitude.toFixed(5)}`),
-        cell(a.accuracyMeters),
-        cell(a.withinRadius ? 'Dalam Radius' : 'Luar Radius'),
-        cell(a.distanceMeters ?? 0),
-        cell(`https://www.google.com/maps?q=${a.latitude},${a.longitude}`),
+        cell('Kamera Langsung (Real-Time)'),
+        cell(a.source === 'offline-sync' ? 'Sinkron Offline' : 'Terverifikasi Live'),
       ]),
     ],
   };
@@ -1217,7 +1224,9 @@ export async function exportProductionExcel(
 ): Promise<void> {
   const totalQty = production.reduce((s, p) => s + p.qty, 0);
   const totalJasa = production.reduce((s, p) => s + p.totalJasa, 0);
+  const totalHpp = production.reduce((s, p) => s + (p.totalBiayaBahan || 0), 0);
   const totalNilai = production.reduce((s, p) => s + p.totalNilai, 0);
+  const totalLabaKotor = totalNilai - totalHpp - totalJasa;
 
   const sheet: Sheet<Blob> = {
     sheet: 'Hasil Produksi',
@@ -1230,6 +1239,8 @@ export async function exportProductionExcel(
       { width: 16 },
       { width: 18 },
       { width: 18 },
+      { width: 18 },
+      { width: 20 },
       { width: 20 },
       { width: 28 },
     ],
@@ -1242,22 +1253,30 @@ export async function exportProductionExcel(
         'Jumlah (Pcs)',
         'Jasa / Pcs (Rp)',
         'Total Jasa (Rp)',
+        'HPP Bahan (Rp)',
         'Nilai Jual / Pcs (Rp)',
         'Total Nilai Produksi (Rp)',
+        'Est. Laba Kotor (Rp)',
         'Catatan',
       ]),
-      ...production.map((p) => [
-        cell(p.date),
-        cell(p.employeeName),
-        cell(p.productName),
-        cell(p.category),
-        cell(p.qty),
-        cell(p.jasaPerPcs),
-        cell(p.totalJasa),
-        cell(p.nilaiJualPerPcs),
-        cell(p.totalNilai),
-        cell(p.notes || ''),
-      ]),
+      ...production.map((p) => {
+        const hpp = p.totalBiayaBahan || 0;
+        const laba = p.totalNilai - hpp - p.totalJasa;
+        return [
+          cell(p.date),
+          cell(p.employeeName),
+          cell(p.productName),
+          cell(p.category),
+          cell(p.qty),
+          cell(p.jasaPerPcs),
+          cell(p.totalJasa),
+          cell(hpp),
+          cell(p.nilaiJualPerPcs),
+          cell(p.totalNilai),
+          cell(laba),
+          cell(p.notes || ''),
+        ];
+      }),
       [
         cell('TOTAL', { fontWeight: 'bold' }),
         cell(''),
@@ -1266,8 +1285,10 @@ export async function exportProductionExcel(
         cell(totalQty, { fontWeight: 'bold' }),
         cell(''),
         cell(totalJasa, { fontWeight: 'bold' }),
+        cell(totalHpp, { fontWeight: 'bold' }),
         cell(''),
         cell(totalNilai, { fontWeight: 'bold' }),
+        cell(totalLabaKotor, { fontWeight: 'bold' }),
         cell(''),
       ],
     ],
@@ -1275,6 +1296,780 @@ export async function exportProductionExcel(
 
   await writeXlsxFile([sheet], { fontFamily: 'Calibri', fontSize: 10 }).toFile(
     `Hasil_Produksi_${toFileSlug(subjectName)}_${new Date().toISOString().slice(0, 10)}.xlsx`
+  );
+}
+
+export async function exportProcurementExcel(records: ProcurementRecord[]): Promise<void> {
+  const grandTotal = records.reduce((s, r) => s + r.totalPrice, 0);
+  const channelLabel = (ch: ProcurementRecord['channel']) =>
+    ch === 'whatsapp' ? 'WhatsApp' : ch === 'online' ? 'Online' : 'Toko Langsung';
+  const statusLabel = (r: ProcurementRecord) => {
+    const st = r.status || 'approved';
+    if (st === 'pending') return 'Menunggu ACC';
+    if (st === 'rejected') return 'Ditolak';
+    const ds =
+      r.deliveryStatus === 'in_transit' || r.deliveryStatus === 'received'
+        ? r.deliveryStatus
+        : r.recordedToStock
+        ? 'received'
+        : 'in_transit';
+    return ds === 'in_transit' ? 'Dalam Pengiriman' : 'Diterima (Stok Gudang)';
+  };
+
+  const sheet: Sheet<Blob> = {
+    sheet: 'Riwayat Kulakan',
+    columns: [
+      { width: 13 },
+      { width: 14 },
+      { width: 22 },
+      { width: 28 },
+      { width: 10 },
+      { width: 12 },
+      { width: 10 },
+      { width: 16 },
+      { width: 18 },
+      { width: 14 },
+      { width: 24 },
+      { width: 16 },
+      { width: 28 },
+      { width: 18 },
+      { width: 18 },
+      { width: 18 },
+      { width: 18 },
+    ],
+    data: [
+      headerRow([
+        'Tanggal',
+        'Estimasi Tiba',
+        'Status',
+        'Produk / Bahan',
+        'Jumlah',
+        'Qty Diterima',
+        'Satuan',
+        'Harga Satuan (Rp)',
+        'Total (Rp)',
+        'Jalur',
+        'Toko / Supplier',
+        'No. WhatsApp',
+        'Catatan',
+        'Dicatat / Diajukan',
+        'Di-ACC Oleh',
+        'Diterima Oleh',
+        'Tgl Diterima',
+      ]),
+      ...records.map((r) => [
+        cell(r.date),
+        cell(r.estimatedArrival || ''),
+        cell(statusLabel(r)),
+        cell(r.itemName),
+        cell(r.qty),
+        cell(typeof r.receivedQty === 'number' ? r.receivedQty : ''),
+        cell(r.unit),
+        cell(r.unitPrice),
+        cell(r.totalPrice),
+        cell(channelLabel(r.channel)),
+        cell(r.storeName),
+        cell(r.storeWhatsapp || ''),
+        cell(r.receiveNote ? `${r.notes ? `${r.notes} | ` : ''}Terima: ${r.receiveNote}` : r.notes || ''),
+        cell(r.requestedBy || r.recordedBy || ''),
+        cell(r.reviewedBy || ''),
+        cell(r.receivedBy || ''),
+        cell(r.receivedAt ? r.receivedAt.slice(0, 10) : ''),
+      ]),
+      [
+        cell('TOTAL', { fontWeight: 'bold' }),
+        cell(''),
+        cell(''),
+        cell(`${records.length} transaksi`, { fontWeight: 'bold' }),
+        cell(''),
+        cell(''),
+        cell(''),
+        cell(''),
+        cell(grandTotal, { fontWeight: 'bold' }),
+        cell(''),
+        cell(''),
+        cell(''),
+        cell(''),
+        cell(''),
+        cell(''),
+        cell(''),
+        cell(''),
+      ],
+    ],
+  };
+
+  await writeXlsxFile([sheet], { fontFamily: 'Calibri', fontSize: 10 }).toFile(
+    `Riwayat_Kulakan_${new Date().toISOString().slice(0, 10)}.xlsx`
+  );
+}
+
+export interface ParsedMaterialImportRow {
+  name: string;
+  variant?: string;
+  photoDataUrl?: string;
+  photoUrl?: string;
+  purchaseUnit?: string;
+  purchasePrice?: number;
+  unitPrice?: number;
+  unit: string;
+  pricePerPcs?: number;
+  barcode?: string;
+  quantity?: number;
+  minStock?: number;
+  supplierName?: string;
+  supplierChannel?: ProcurementChannel;
+  supplierWhatsapp?: string;
+  supplierAddress?: string;
+  supplierNotes?: string;
+  notes?: string;
+}
+
+export async function downloadMaterialTemplateExcel(): Promise<void> {
+  const data: Row[] = [
+    headerRow([
+      'Gambar',
+      'Nama',
+      'Variasi',
+      'Satuan Kulaan',
+      'Harga Kulaan',
+      'Harga Satuan',
+      'Satuan',
+      'Harga /pcs',
+      'Kuantitas',
+      'Kuantitas Minimum',
+    ]),
+    [
+      cell(''),
+      cell('Mutiara Sintetis'),
+      cell('8mm Putih'),
+      cell('bungkus (100 pcs)'),
+      cell(15000),
+      cell(15000),
+      cell('bungkus'),
+      cell(150),
+      cell(10),
+      cell(3),
+    ],
+    [
+      cell(''),
+      cell('Peniti Bros'),
+      cell('2.5cm Silver'),
+      cell('gross (144 pcs)'),
+      cell(18000),
+      cell(18000),
+      cell('gross'),
+      cell(125),
+      cell(5),
+      cell(2),
+    ],
+  ];
+
+  const sheet: Sheet<Blob> = {
+    sheet: 'Template Stok Bahan',
+    data,
+    columns: [
+      { width: 22 },
+      { width: 28 },
+      { width: 20 },
+      { width: 22 },
+      { width: 16 },
+      { width: 16 },
+      { width: 14 },
+      { width: 15 },
+      { width: 14 },
+      { width: 19 },
+    ],
+  };
+
+  await writeXlsxFile([sheet], { fontFamily: 'Calibri', fontSize: 11 }).toFile(
+    'Template_Stok_Bahan_Elcraft.xlsx'
+  );
+}
+
+function parseIndoNumeric(raw: unknown): number | undefined {
+  if (raw === null || raw === undefined || raw === '') return undefined;
+  if (typeof raw === 'number') {
+    return Number.isFinite(raw) && raw >= 0 ? Math.round(raw * 100) / 100 : undefined;
+  }
+  const cleaned = String(raw)
+    .trim()
+    .replace(/rp\.?/gi, '')
+    .replace(/\s+/g, '')
+    .replace(/[^\d.,]/g, '');
+  if (!cleaned) return undefined;
+
+  let normalized = cleaned;
+  const hasDot = cleaned.includes('.');
+  const hasComma = cleaned.includes(',');
+  if (hasDot && hasComma) {
+    normalized =
+      cleaned.lastIndexOf(',') > cleaned.lastIndexOf('.')
+        ? cleaned.replace(/\./g, '').replace(',', '.')
+        : cleaned.replace(/,/g, '');
+  } else if (hasDot) {
+    normalized = /^\d{1,3}(\.\d{3})+$/.test(cleaned) ? cleaned.replace(/\./g, '') : cleaned;
+  } else if (hasComma) {
+    normalized = /^\d{1,3}(,\d{3})+$/.test(cleaned)
+      ? cleaned.replace(/,/g, '')
+      : cleaned.replace(',', '.');
+  }
+  const num = Number(normalized);
+  return Number.isFinite(num) && num >= 0 ? Math.round(num * 100) / 100 : undefined;
+}
+
+function resolveZipPath(baseDir: string, target: string): string {
+  const clean = target.replace(/^\/+/, '');
+  if (target.startsWith('/')) return clean;
+  const parts = `${baseDir}/${clean}`.split('/').filter(Boolean);
+  const stack: string[] = [];
+  for (const part of parts) {
+    if (part === '.') continue;
+    if (part === '..') stack.pop();
+    else stack.push(part);
+  }
+  return stack.join('/');
+}
+
+function guessImageMime(pathStr: string): string | null {
+  const lower = pathStr.toLowerCase();
+  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+  if (lower.endsWith('.png')) return 'image/png';
+  if (lower.endsWith('.webp')) return 'image/webp';
+  if (lower.endsWith('.gif')) return 'image/gif';
+  if (lower.endsWith('.bmp')) return 'image/bmp';
+  return null;
+}
+
+function parseRelsMap(xml: string, baseDir: string): Map<string, string> {
+  const map = new Map<string, string>();
+  const doc = new DOMParser().parseFromString(xml, 'application/xml');
+  const rels = doc.getElementsByTagName('Relationship');
+  for (let i = 0; i < rels.length; i += 1) {
+    const id = rels[i].getAttribute('Id');
+    const target = rels[i].getAttribute('Target');
+    if (id && target) {
+      map.set(id, resolveZipPath(baseDir, target));
+    }
+  }
+  return map;
+}
+
+async function extractXlsxImagesByRow(file: File): Promise<{
+  byRow: Map<number, string>;
+  byDispImgId: Map<string, string>;
+}> {
+  const byRow = new Map<number, string>();
+  const byDispImgId = new Map<string, string>();
+  if (file.size > 25 * 1024 * 1024 || typeof DOMParser === 'undefined') {
+    return { byRow, byDispImgId };
+  }
+
+  try {
+    const buf = new Uint8Array(await file.arrayBuffer());
+    const entries = unzipSync(buf, {
+      filter: (info) => info.originalSize <= 8 * 1024 * 1024,
+    });
+
+    const compressedCache = new Map<string, string>();
+    const encodeMedia = async (mediaPath: string): Promise<string | null> => {
+      if (compressedCache.has(mediaPath)) return compressedCache.get(mediaPath) || null;
+      if (compressedCache.size >= 200) return null;
+      const mime = guessImageMime(mediaPath);
+      const bytes = entries[mediaPath];
+      if (!mime || !bytes || bytes.byteLength === 0) return null;
+      try {
+        const copy = new Uint8Array(bytes.byteLength);
+        copy.set(bytes);
+        const blob = new Blob([copy.buffer], { type: mime });
+        const dataUrl = await compressImageFileToDataUrl(blob, 360, 0.72);
+        compressedCache.set(mediaPath, dataUrl);
+        return dataUrl;
+      } catch {
+        return null;
+      }
+    };
+
+    // Determine first worksheet path
+    let sheetPath = 'xl/worksheets/sheet1.xml';
+    if (entries['xl/workbook.xml'] && entries['xl/_rels/workbook.xml.rels']) {
+      const wbRels = parseRelsMap(strFromU8(entries['xl/_rels/workbook.xml.rels']), 'xl');
+      const wbDoc = new DOMParser().parseFromString(
+        strFromU8(entries['xl/workbook.xml']),
+        'application/xml'
+      );
+      const firstSheet = wbDoc.getElementsByTagName('sheet')[0];
+      const rid =
+        firstSheet?.getAttribute('r:id') ||
+        firstSheet?.getAttributeNS(
+          'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+          'id'
+        );
+      if (rid && wbRels.has(rid)) {
+        sheetPath = wbRels.get(rid)!;
+      }
+    }
+
+    const sheetDir = sheetPath.split('/').slice(0, -1).join('/');
+    const sheetFile = sheetPath.split('/').pop() || 'sheet1.xml';
+    const sheetRelsPath = `${sheetDir}/_rels/${sheetFile}.rels`;
+
+    // 1) Classic floating images ("Place over Cells") via drawings
+    if (entries[sheetRelsPath]) {
+      const sheetRels = parseRelsMap(strFromU8(entries[sheetRelsPath]), sheetDir);
+      for (const target of sheetRels.values()) {
+        if (!/drawings\/drawing[^/]*\.xml$/i.test(target) || !entries[target]) continue;
+        const drawDir = target.split('/').slice(0, -1).join('/');
+        const drawFile = target.split('/').pop()!;
+        const drawRelsPath = `${drawDir}/_rels/${drawFile}.rels`;
+        if (!entries[drawRelsPath]) continue;
+        const drawRels = parseRelsMap(strFromU8(entries[drawRelsPath]), drawDir);
+        const drawDoc = new DOMParser().parseFromString(strFromU8(entries[target]), 'application/xml');
+        const anchors = [
+          ...Array.from(drawDoc.getElementsByTagName('xdr:twoCellAnchor')),
+          ...Array.from(drawDoc.getElementsByTagName('xdr:oneCellAnchor')),
+          ...Array.from(drawDoc.getElementsByTagName('twoCellAnchor')),
+          ...Array.from(drawDoc.getElementsByTagName('oneCellAnchor')),
+        ];
+        const seenAnchors = new Set<Element>();
+        for (const anchor of anchors) {
+          if (seenAnchors.has(anchor)) continue;
+          seenAnchors.add(anchor);
+          const fromEl =
+            anchor.getElementsByTagName('xdr:from')[0] || anchor.getElementsByTagName('from')[0];
+          const rowEl =
+            fromEl?.getElementsByTagName('xdr:row')[0] || fromEl?.getElementsByTagName('row')[0];
+          const blipEl =
+            anchor.getElementsByTagName('a:blip')[0] || anchor.getElementsByTagName('blip')[0];
+          const rowIdx = rowEl ? Number(rowEl.textContent?.trim()) : NaN;
+          const embedId =
+            blipEl?.getAttribute('r:embed') ||
+            blipEl?.getAttributeNS(
+              'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+              'embed'
+            );
+          if (!Number.isInteger(rowIdx) || rowIdx < 0 || !embedId || byRow.has(rowIdx)) continue;
+          const mediaPath = drawRels.get(embedId);
+          if (!mediaPath) continue;
+          const dataUrl = await encodeMedia(mediaPath);
+          if (dataUrl) byRow.set(rowIdx, dataUrl);
+        }
+      }
+    }
+
+    // 2) Excel 365 / Google Sheets "Place in Cell" images via richData + metadata
+    if (
+      entries[sheetPath] &&
+      entries['xl/metadata.xml'] &&
+      entries['xl/richData/rdRichValue.xml'] &&
+      entries['xl/richData/richValueRel.xml'] &&
+      entries['xl/richData/_rels/richValueRel.xml.rels']
+    ) {
+      const rvRels = parseRelsMap(
+        strFromU8(entries['xl/richData/_rels/richValueRel.xml.rels']),
+        'xl/richData'
+      );
+      const rvRelDoc = new DOMParser().parseFromString(
+        strFromU8(entries['xl/richData/richValueRel.xml']),
+        'application/xml'
+      );
+      const relMediaByIdx: string[] = [];
+      for (const rel of Array.from(rvRelDoc.getElementsByTagName('rel'))) {
+        const rid =
+          rel.getAttribute('r:id') ||
+          rel.getAttributeNS(
+            'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+            'id'
+          );
+        relMediaByIdx.push(rid ? rvRels.get(rid) || '' : '');
+      }
+
+      const rvDoc = new DOMParser().parseFromString(
+        strFromU8(entries['xl/richData/rdRichValue.xml']),
+        'application/xml'
+      );
+      const rvToRelIdx: number[] = [];
+      for (const rv of Array.from(rvDoc.getElementsByTagName('rv'))) {
+        const firstV = rv.getElementsByTagName('v')[0]?.textContent?.trim();
+        rvToRelIdx.push(firstV !== undefined ? Number(firstV) : -1);
+      }
+
+      const metaDoc = new DOMParser().parseFromString(
+        strFromU8(entries['xl/metadata.xml']),
+        'application/xml'
+      );
+      const vmToRvIdx: number[] = [];
+      const valMeta = metaDoc.getElementsByTagName('valueMetadata')[0];
+      if (valMeta) {
+        for (const bk of Array.from(valMeta.getElementsByTagName('bk'))) {
+          const rc = bk.getElementsByTagName('rc')[0];
+          const v = rc?.getAttribute('v');
+          vmToRvIdx.push(v !== null && v !== undefined ? Number(v) : -1);
+        }
+      }
+
+      const sheetDoc = new DOMParser().parseFromString(
+        strFromU8(entries[sheetPath]),
+        'application/xml'
+      );
+      for (const c of Array.from(sheetDoc.getElementsByTagName('c'))) {
+        const vmAttr = c.getAttribute('vm');
+        const refAttr = c.getAttribute('r');
+        if (!vmAttr || !refAttr) continue;
+        const vmNum = Number(vmAttr);
+        const rowMatch = /\d+$/.exec(refAttr);
+        if (!Number.isInteger(vmNum) || vmNum < 1 || !rowMatch) continue;
+        const rowIdx = Number(rowMatch[0]) - 1;
+        if (byRow.has(rowIdx)) continue;
+        const rvIdx = vmToRvIdx[vmNum - 1];
+        const relIdx = rvIdx !== undefined && rvIdx >= 0 ? rvToRelIdx[rvIdx] : -1;
+        const mediaPath = relIdx !== undefined && relIdx >= 0 ? relMediaByIdx[relIdx] : '';
+        if (!mediaPath) continue;
+        const dataUrl = await encodeMedia(mediaPath);
+        if (dataUrl) byRow.set(rowIdx, dataUrl);
+      }
+    }
+
+    // 3) WPS Office cellimages (DISPIMG)
+    if (entries['xl/cellimages.xml'] && entries['xl/_rels/cellimages.xml.rels']) {
+      const ciRels = parseRelsMap(strFromU8(entries['xl/_rels/cellimages.xml.rels']), 'xl');
+      const ciDoc = new DOMParser().parseFromString(
+        strFromU8(entries['xl/cellimages.xml']),
+        'application/xml'
+      );
+      const cellImages = [
+        ...Array.from(ciDoc.getElementsByTagName('etc:cellImage')),
+        ...Array.from(ciDoc.getElementsByTagName('cellImage')),
+      ];
+      for (const ci of cellImages) {
+        const cNvPr =
+          ci.getElementsByTagName('xdr:cNvPr')[0] || ci.getElementsByTagName('cNvPr')[0];
+        const blip = ci.getElementsByTagName('a:blip')[0] || ci.getElementsByTagName('blip')[0];
+        const imgId = cNvPr?.getAttribute('name');
+        const embedId =
+          blip?.getAttribute('r:embed') ||
+          blip?.getAttributeNS(
+            'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+            'embed'
+          );
+        if (!imgId || !embedId) continue;
+        const mediaPath = ciRels.get(embedId);
+        if (!mediaPath) continue;
+        const dataUrl = await encodeMedia(mediaPath);
+        if (dataUrl) byDispImgId.set(imgId, dataUrl);
+      }
+    }
+  } catch {
+    // Fallback gracefully to text-only import if archive XML is unsupported
+  }
+
+  return { byRow, byDispImgId };
+}
+
+function normalizeHttpImageUrl(raw: string): string | undefined {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 500) return undefined;
+  if (/^https?:\/\//i.test(trimmed) || /^\/api\/media\/materials\//.test(trimmed)) {
+    return trimmed;
+  }
+  return undefined;
+}
+
+export async function parseMaterialsSpreadsheet(file: File): Promise<ParsedMaterialImportRow[]> {
+  const lower = file.name.toLowerCase();
+  let rawMatrix: unknown[][] = [];
+  let embeddedImages = {
+    byRow: new Map<number, string>(),
+    byDispImgId: new Map<string, string>(),
+  };
+
+  if (lower.endsWith('.xls')) {
+    throw new Error(
+      'Format .xls (Excel lama) belum didukung. Simpan ulang file sebagai .xlsx atau .csv lalu impor lagi.'
+    );
+  }
+  if (lower.endsWith('.csv') || lower.endsWith('.txt')) {
+    rawMatrix = await readSpreadsheetRows(file);
+  } else {
+    const [sheets, extracted] = await Promise.all([
+      readXlsxFile(file),
+      extractXlsxImagesByRow(file),
+    ]);
+    embeddedImages = extracted;
+    if (sheets.length > 0) {
+      rawMatrix = sheets[0].data as unknown[][];
+    }
+  }
+
+  if (rawMatrix.length < 2) return [];
+
+  const toCellStr = (v: unknown): string => {
+    if (v === null || v === undefined) return '';
+    if (v instanceof Date) return v.toISOString().slice(0, 10);
+    return String(v).trim();
+  };
+
+  // Find header row (first non-empty row within top 5 rows)
+  let headerRowIdx = -1;
+  for (let i = 0; i < Math.min(5, rawMatrix.length); i += 1) {
+    if (rawMatrix[i].some((c) => toCellStr(c).length > 0)) {
+      headerRowIdx = i;
+      break;
+    }
+  }
+  if (headerRowIdx < 0) return [];
+
+  const header = rawMatrix[headerRowIdx].map((h) => toCellStr(h).toLowerCase().replace(/\s+/g, ' '));
+  const idxImage = header.findIndex(
+    (h) => h.includes('gambar') || h.includes('foto') || h.includes('image') || h.includes('photo')
+  );
+  const idxName = header.findIndex((h) => h.includes('nama') && !h.includes('toko') && !h.includes('supplier'));
+  const idxVariant = header.findIndex((h) => h.includes('variasi') || h.includes('varian'));
+  const idxPurchaseUnit = header.findIndex(
+    (h) => h.includes('satuan') && (h.includes('kulaan') || h.includes('kulakan'))
+  );
+  const idxPurchasePrice = header.findIndex(
+    (h) => h.includes('harga') && (h.includes('kulaan') || h.includes('kulakan'))
+  );
+  const idxUnitPrice = header.findIndex(
+    (h) => h.includes('harga') && h.includes('satuan') && !h.includes('pcs')
+  );
+  const idxPricePerPcs = header.findIndex(
+    (h) => (h.includes('harga') && (h.includes('pcs') || h.includes('/'))) || h === '/pcs' || h === 'harga pcs'
+  );
+  const idxUnit = header.findIndex(
+    (h) =>
+      h.includes('satuan') &&
+      !h.includes('harga') &&
+      !h.includes('kulaan') &&
+      !h.includes('kulakan')
+  );
+  const idxBarcode = header.findIndex((h) => h.includes('barcode') || h.includes('kode'));
+  const idxQty = header.findIndex(
+    (h) =>
+      ((h.includes('kuantitas') || h.includes('stok') || h.includes('qty')) &&
+        !h.includes('minimum') &&
+        !h.includes('min') &&
+        !h.includes('status')) ||
+      h.includes('jumlah')
+  );
+  const idxMinStock = header.findIndex(
+    (h) =>
+      h.includes('minimum') ||
+      h.includes('min stok') ||
+      h.includes('stok min') ||
+      h.includes('min kuantitas') ||
+      h.includes('kuantitas min') ||
+      h.includes('min qty') ||
+      h.includes('qty min')
+  );
+  const idxSupplier = header.findIndex(
+    (h) => h.includes('supplier') || h.includes('pemasok') || (h.includes('toko') && !h.includes('alamat'))
+  );
+  const idxChannel = header.findIndex((h) => h.includes('jalur'));
+  const idxWa = header.findIndex((h) => h.includes('whatsapp') || h.includes('wa'));
+  const idxAddress = header.findIndex((h) => h.includes('alamat'));
+  const idxSupplierNotes = header.findIndex(
+    (h) => h.includes('catatan') && h.includes('supplier')
+  );
+  const idxNotes = header.findIndex(
+    (h) => (h.includes('catatan') || h.includes('lokasi')) && !h.includes('supplier')
+  );
+
+  // Positional fallback matches the 10-column template (and stays compatible with legacy 8-column files):
+  // [Gambar, Nama, Variasi, Satuan Kulaan, Harga Kulaan, Harga Satuan, Satuan, Harga /pcs, Kuantitas, Kuantitas Minimum]
+  const hasExplicitHeaders = idxName >= 0 || idxVariant >= 0 || idxPurchasePrice >= 0;
+  const colImage = idxImage >= 0 ? idxImage : hasExplicitHeaders ? -1 : 0;
+  const colName = idxName >= 0 ? idxName : 1;
+  const colVariant = idxVariant >= 0 ? idxVariant : hasExplicitHeaders ? -1 : 2;
+  const colPurchaseUnit = idxPurchaseUnit >= 0 ? idxPurchaseUnit : hasExplicitHeaders ? -1 : 3;
+  const colPurchasePrice = idxPurchasePrice >= 0 ? idxPurchasePrice : hasExplicitHeaders ? -1 : 4;
+  const colUnitPrice = idxUnitPrice >= 0 ? idxUnitPrice : hasExplicitHeaders ? -1 : 5;
+  const colUnit = idxUnit >= 0 ? idxUnit : hasExplicitHeaders ? -1 : 6;
+  const colPricePerPcs = idxPricePerPcs >= 0 ? idxPricePerPcs : hasExplicitHeaders ? -1 : 7;
+  const colQty = idxQty >= 0 ? idxQty : hasExplicitHeaders ? -1 : 8;
+  const colMinStock = idxMinStock >= 0 ? idxMinStock : hasExplicitHeaders ? -1 : 9;
+
+  const result: ParsedMaterialImportRow[] = [];
+  for (let i = headerRowIdx + 1; i < rawMatrix.length; i += 1) {
+    const r = rawMatrix[i];
+    if (!r || !r.some((c) => toCellStr(c).length > 0)) continue;
+
+    const name = toCellStr(colName >= 0 ? r[colName] : '').trim();
+    if (!name || name.toUpperCase() === 'TOTAL') continue;
+    const barcode = idxBarcode >= 0 ? toCellStr(r[idxBarcode]).trim() || undefined : undefined;
+    if (barcode && barcode.toUpperCase() === 'TOTAL') continue;
+
+    const rawImageCell = colImage >= 0 ? toCellStr(r[colImage]) : '';
+    let photoDataUrl = embeddedImages.byRow.get(i);
+    if (!photoDataUrl && rawImageCell) {
+      const dispMatch = /DISPIMG\(\s*"([^"]+)"/i.exec(rawImageCell);
+      if (dispMatch) {
+        photoDataUrl = embeddedImages.byDispImgId.get(dispMatch[1]);
+      }
+    }
+    const photoUrl = !photoDataUrl && rawImageCell ? normalizeHttpImageUrl(rawImageCell) : undefined;
+
+    const variant = colVariant >= 0 ? toCellStr(r[colVariant]) || undefined : undefined;
+    const purchaseUnit =
+      colPurchaseUnit >= 0 ? toCellStr(r[colPurchaseUnit]) || undefined : undefined;
+    const purchasePrice =
+      colPurchasePrice >= 0 ? parseIndoNumeric(r[colPurchasePrice]) : undefined;
+    const unitPrice = colUnitPrice >= 0 ? parseIndoNumeric(r[colUnitPrice]) : undefined;
+    const unit = (colUnit >= 0 ? toCellStr(r[colUnit]) : '') || 'pcs';
+    const pricePerPcs = colPricePerPcs >= 0 ? parseIndoNumeric(r[colPricePerPcs]) : undefined;
+    const quantity = colQty >= 0 ? parseIndoNumeric(r[colQty]) : undefined;
+    const minStock = colMinStock >= 0 ? parseIndoNumeric(r[colMinStock]) : undefined;
+    const supplierName = idxSupplier >= 0 ? toCellStr(r[idxSupplier]) || undefined : undefined;
+    const channelRaw = idxChannel >= 0 ? toCellStr(r[idxChannel]).toLowerCase() : '';
+    const supplierChannel: ProcurementChannel | undefined = channelRaw
+      ? channelRaw.includes('wa') || channelRaw.includes('whatsapp')
+        ? 'whatsapp'
+        : channelRaw.includes('online') || channelRaw.includes('shopee')
+        ? 'online'
+        : 'toko_offline'
+      : undefined;
+
+    result.push({
+      name,
+      ...(variant ? { variant } : {}),
+      ...(photoDataUrl ? { photoDataUrl } : {}),
+      ...(photoUrl ? { photoUrl } : {}),
+      ...(purchaseUnit ? { purchaseUnit } : {}),
+      ...(purchasePrice !== undefined ? { purchasePrice } : {}),
+      ...(unitPrice !== undefined ? { unitPrice } : {}),
+      unit,
+      ...(pricePerPcs !== undefined ? { pricePerPcs } : {}),
+      ...(barcode ? { barcode } : {}),
+      ...(quantity !== undefined ? { quantity } : {}),
+      ...(minStock !== undefined ? { minStock } : {}),
+      ...(supplierName ? { supplierName } : {}),
+      ...(supplierChannel ? { supplierChannel } : {}),
+      ...(idxWa >= 0 && toCellStr(r[idxWa]) ? { supplierWhatsapp: toCellStr(r[idxWa]) } : {}),
+      ...(idxAddress >= 0 && toCellStr(r[idxAddress])
+        ? { supplierAddress: toCellStr(r[idxAddress]) }
+        : {}),
+      ...(idxSupplierNotes >= 0 && toCellStr(r[idxSupplierNotes])
+        ? { supplierNotes: toCellStr(r[idxSupplierNotes]) }
+        : {}),
+      ...(idxNotes >= 0 && toCellStr(r[idxNotes]) ? { notes: toCellStr(r[idxNotes]) } : {}),
+    });
+  }
+
+  return result;
+}
+
+export async function exportMaterialStockExcel(items: MaterialStockItem[]): Promise<void> {
+  const channelLabel = (ch: MaterialStockItem['supplierChannel']) =>
+    ch === 'whatsapp' ? 'WhatsApp' : ch === 'online' ? 'Online' : 'Toko Langsung';
+
+  const statusLabel = (item: MaterialStockItem) => {
+    if (item.quantity <= 0) return 'Habis';
+    if (typeof item.minStock === 'number' && item.minStock > 0 && item.quantity <= item.minStock) {
+      return 'Menipis';
+    }
+    return 'Aman';
+  };
+
+  const formatUpdated = (iso: string) => {
+    const dt = new Date(iso);
+    if (Number.isNaN(dt.getTime())) return iso || '';
+    return dt.toLocaleString('id-ID', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  };
+
+  const sheet: Sheet<Blob> = {
+    sheet: 'Stok Manik & Bahan',
+    columns: [
+      { width: 20 },
+      { width: 28 },
+      { width: 20 },
+      { width: 20 },
+      { width: 15 },
+      { width: 15 },
+      { width: 12 },
+      { width: 14 },
+      { width: 13 },
+      { width: 13 },
+      { width: 12 },
+      { width: 24 },
+      { width: 14 },
+      { width: 16 },
+      { width: 28 },
+      { width: 24 },
+      { width: 24 },
+      { width: 18 },
+    ],
+    data: [
+      headerRow([
+        'Barcode',
+        'Nama',
+        'Variasi',
+        'Satuan Kulaan',
+        'Harga Kulaan',
+        'Harga Satuan',
+        'Satuan',
+        'Harga /pcs',
+        'Jumlah Stok',
+        'Stok Minimum',
+        'Status',
+        'Toko Pemasok (Supplier)',
+        'Jalur',
+        'No. WhatsApp',
+        'Alamat / Info Toko',
+        'Catatan Supplier',
+        'Catatan / Lokasi',
+        'Terakhir Diperbarui',
+      ]),
+      ...items.map((item) => [
+        cell(item.barcode),
+        cell(item.name),
+        cell(item.variant || ''),
+        cell(item.purchaseUnit || ''),
+        cell(typeof item.purchasePrice === 'number' ? item.purchasePrice : ''),
+        cell(typeof item.unitPrice === 'number' ? item.unitPrice : ''),
+        cell(item.unit),
+        cell(typeof item.pricePerPcs === 'number' ? item.pricePerPcs : ''),
+        cell(item.quantity),
+        cell(typeof item.minStock === 'number' ? item.minStock : ''),
+        cell(statusLabel(item)),
+        cell(item.supplierName),
+        cell(channelLabel(item.supplierChannel)),
+        cell(item.supplierWhatsapp || ''),
+        cell(item.supplierAddress || ''),
+        cell(item.supplierNotes || ''),
+        cell(item.notes || ''),
+        cell(formatUpdated(item.updatedAt)),
+      ]),
+      [
+        cell('TOTAL', { fontWeight: 'bold' }),
+        cell(`${items.length} item`, { fontWeight: 'bold' }),
+        cell(''),
+        cell(''),
+        cell(''),
+        cell(''),
+        cell(''),
+        cell(''),
+        cell(''),
+        cell(''),
+        cell(''),
+        cell(''),
+        cell(''),
+        cell(''),
+        cell(''),
+        cell(''),
+        cell(''),
+        cell(''),
+      ],
+    ],
+  };
+
+  await writeXlsxFile([sheet], { fontFamily: 'Calibri', fontSize: 10 }).toFile(
+    `Stok_Manik_Bahan_${new Date().toISOString().slice(0, 10)}.xlsx`
   );
 }
 
@@ -1288,10 +2083,19 @@ export async function exportEmployeeSummaryExcel(
     doneTasks: number;
     totalTasks: number;
     taskRate: number;
+    violationPoints?: number;
+    violationPenalty?: number;
+    netJasa?: number;
   }>
 ): Promise<void> {
   const totalPcs = stats.reduce((s, x) => s + x.pcs, 0);
   const totalJasa = stats.reduce((s, x) => s + x.jasa, 0);
+  const totalViolationPoints = stats.reduce((s, x) => s + (x.violationPoints || 0), 0);
+  const totalPenalty = stats.reduce((s, x) => s + (x.violationPenalty || 0), 0);
+  const totalNetJasa = stats.reduce(
+    (s, x) => s + (x.netJasa ?? Math.max(0, x.jasa - (x.violationPenalty || 0))),
+    0
+  );
   const totalNilai = stats.reduce((s, x) => s + x.nilai, 0);
 
   const sheet: Sheet<Blob> = {
@@ -1306,6 +2110,9 @@ export async function exportEmployeeSummaryExcel(
       { width: 12 },
       { width: 15 },
       { width: 18 },
+      { width: 14 },
+      { width: 18 },
+      { width: 20 },
       { width: 22 },
       { width: 15 },
       { width: 15 },
@@ -1320,25 +2127,35 @@ export async function exportEmployeeSummaryExcel(
         'Alamat Karyawan',
         'Hari Hadir',
         'Produksi (Pcs)',
-        'Total Jasa (Rp)',
+        'Jasa Kotor (Rp)',
+        'Poin Pelanggaran',
+        'Potongan Poin (Rp)',
+        'Jasa Bersih Dibayar (Rp)',
         'Total Nilai Produksi (Rp)',
         'Tugas Selesai',
         'Progres Tugas (%)',
       ]),
-      ...stats.map((s) => [
-        cell(s.employee.name),
-        cell(s.employee.department),
-        cell(s.employee.role),
-        cell(s.employee.tenure || '-'),
-        cell(s.employee.performanceNote || '-'),
-        cell(s.employee.address || '-'),
-        cell(s.presentDays),
-        cell(s.pcs),
-        cell(s.jasa),
-        cell(s.nilai),
-        cell(`${s.doneTasks}/${s.totalTasks}`),
-        cell(s.taskRate),
-      ]),
+      ...stats.map((s) => {
+        const penalty = s.violationPenalty || 0;
+        const net = s.netJasa ?? Math.max(0, s.jasa - penalty);
+        return [
+          cell(s.employee.name),
+          cell(s.employee.department),
+          cell(s.employee.role),
+          cell(s.employee.tenure || '-'),
+          cell(s.employee.performanceNote || '-'),
+          cell(s.employee.address || '-'),
+          cell(s.presentDays),
+          cell(s.pcs),
+          cell(s.jasa),
+          cell(s.violationPoints || 0),
+          cell(penalty),
+          cell(net),
+          cell(s.nilai),
+          cell(`${s.doneTasks}/${s.totalTasks}`),
+          cell(s.taskRate),
+        ];
+      }),
       [
         cell('TOTAL', { fontWeight: 'bold' }),
         cell(''),
@@ -1349,6 +2166,9 @@ export async function exportEmployeeSummaryExcel(
         cell(''),
         cell(totalPcs, { fontWeight: 'bold' }),
         cell(totalJasa, { fontWeight: 'bold' }),
+        cell(totalViolationPoints, { fontWeight: 'bold' }),
+        cell(totalPenalty, { fontWeight: 'bold' }),
+        cell(totalNetJasa, { fontWeight: 'bold' }),
         cell(totalNilai, { fontWeight: 'bold' }),
         cell(''),
         cell(''),
@@ -1366,19 +2186,30 @@ export async function exportSingleEmployeeExcel(params: {
   attendance: AttendanceRecord[];
   production: ProductionRecord[];
   tasks: Task[];
+  violationPoints?: number;
+  violationPenalty?: number;
 }): Promise<void> {
-  const { employee, attendance, production, tasks } = params;
+  const {
+    employee,
+    attendance,
+    production,
+    tasks,
+    violationPoints = 0,
+    violationPenalty = 0,
+  } = params;
   const presentDays = new Set(
     attendance.filter((a) => a.type === 'masuk').map((a) => a.date)
   ).size;
   const totalPcs = production.reduce((s, p) => s + p.qty, 0);
   const totalJasa = production.reduce((s, p) => s + p.totalJasa, 0);
+  const totalHpp = production.reduce((s, p) => s + (p.totalBiayaBahan || 0), 0);
+  const netJasa = Math.max(0, totalJasa - violationPenalty);
   const totalNilai = production.reduce((s, p) => s + p.totalNilai, 0);
   const doneTasks = tasks.filter((t) => t.status === 'selesai').length;
 
   const summarySheet: Sheet<Blob> = {
     sheet: 'Ringkasan',
-    columns: [{ width: 28 }, { width: 38 }],
+    columns: [{ width: 30 }, { width: 38 }],
     data: [
       headerRow(['Profil & Ringkasan Kinerja', 'Keterangan']),
       [cell('Nama Karyawan'), cell(employee.name)],
@@ -1389,7 +2220,11 @@ export async function exportSingleEmployeeExcel(params: {
       [cell('Alamat Karyawan'), cell(employee.address || '-')],
       [cell('Hari Hadir'), cell(presentDays)],
       [cell('Total Produksi (Pcs)'), cell(totalPcs)],
-      [cell('Total Jasa (Rp)'), cell(totalJasa)],
+      [cell('Jasa Kotor (Rp)'), cell(totalJasa)],
+      [cell('Poin Pelanggaran'), cell(violationPoints)],
+      [cell('Potongan Poin (Rp)'), cell(violationPenalty)],
+      [cell('Jasa Bersih Dibayar (Rp)'), cell(netJasa)],
+      [cell('Total HPP Bahan (Rp)'), cell(totalHpp)],
       [cell('Total Nilai Produksi (Rp)'), cell(totalNilai)],
       [cell('Tugas Selesai / Total'), cell(`${doneTasks}/${tasks.length}`)],
     ],
@@ -1400,14 +2235,12 @@ export async function exportSingleEmployeeExcel(params: {
     columns: [
       { width: 13 },
       { width: 10 },
-      { width: 10 },
+      { width: 12 },
+      { width: 28 },
       { width: 22 },
-      { width: 14 },
-      { width: 15 },
-      { width: 42 },
     ],
     data: [
-      headerRow(['Tanggal', 'Waktu', 'Jenis', 'Koordinat GPS', 'Akurasi (m)', 'Status Radius', 'Tautan Peta']),
+      headerRow(['Tanggal', 'Waktu', 'Jenis', 'Metode Foto', 'Status']),
       ...attendance.map((a) => [
         cell(a.date),
         cell(
@@ -1417,10 +2250,8 @@ export async function exportSingleEmployeeExcel(params: {
           })
         ),
         cell(a.type === 'masuk' ? 'Masuk' : 'Pulang'),
-        cell(`${a.latitude.toFixed(5)}, ${a.longitude.toFixed(5)}`),
-        cell(a.accuracyMeters),
-        cell(a.withinRadius ? 'Dalam Radius' : 'Luar Radius'),
-        cell(`https://www.google.com/maps?q=${a.latitude},${a.longitude}`),
+        cell('Kamera Langsung (Real-Time)'),
+        cell(a.source === 'offline-sync' ? 'Sinkron Offline' : 'Terverifikasi Live'),
       ]),
     ],
   };
@@ -1435,6 +2266,7 @@ export async function exportSingleEmployeeExcel(params: {
       { width: 16 },
       { width: 18 },
       { width: 18 },
+      { width: 18 },
       { width: 20 },
       { width: 26 },
     ],
@@ -1446,6 +2278,7 @@ export async function exportSingleEmployeeExcel(params: {
         'Jumlah (Pcs)',
         'Jasa / Pcs (Rp)',
         'Total Jasa (Rp)',
+        'HPP Bahan (Rp)',
         'Nilai Jual / Pcs (Rp)',
         'Total Nilai Produksi (Rp)',
         'Catatan',
@@ -1457,6 +2290,7 @@ export async function exportSingleEmployeeExcel(params: {
         cell(p.qty),
         cell(p.jasaPerPcs),
         cell(p.totalJasa),
+        cell(p.totalBiayaBahan || 0),
         cell(p.nilaiJualPerPcs),
         cell(p.totalNilai),
         cell(p.notes || ''),
@@ -1468,6 +2302,7 @@ export async function exportSingleEmployeeExcel(params: {
         cell(totalPcs, { fontWeight: 'bold' }),
         cell(''),
         cell(totalJasa, { fontWeight: 'bold' }),
+        cell(totalHpp, { fontWeight: 'bold' }),
         cell(''),
         cell(totalNilai, { fontWeight: 'bold' }),
         cell(''),
@@ -1484,8 +2319,23 @@ export async function exportSingleEmployeeExcel(params: {
         cell(t.title),
         cell(t.deadline),
         cell(t.priority),
-        cell(t.status === 'selesai' ? 'Selesai' : t.status === 'proses' ? 'Proses' : 'Terlambat'),
-        cell(t.proofLink || (t.proofPhotoUrl ? 'Terlampir Foto Bukti' : '-')),
+        cell(
+          t.status === 'selesai'
+            ? 'Selesai'
+            : t.accStatus === 'pending'
+            ? 'Menunggu ACC'
+            : t.status === 'proses'
+            ? 'Proses'
+            : 'Terlambat'
+        ),
+        cell(
+          t.proofLink ||
+            (t.proofPhotoUrl
+              ? 'Terlampir Foto Bukti'
+              : t.accStatus === 'approved'
+              ? `Di-ACC (${t.accReviewedBy || 'Admin'})`
+              : '-')
+        ),
       ]),
     ],
   };
@@ -1495,4 +2345,97 @@ export async function exportSingleEmployeeExcel(params: {
     { fontFamily: 'Calibri', fontSize: 10 }
   ).toFile(`Kinerja_${toFileSlug(employee.name)}_${new Date().toISOString().slice(0, 10)}.xlsx`);
 }
+
+const MOVEMENT_TYPE_LABEL_MAP: Record<StockMovementType, string> = {
+  in_procurement: 'Masuk Kulakan',
+  in_initial: 'Stok Awal',
+  adjust_in: 'Penyesuaian Masuk',
+  adjust_out: 'Penyesuaian Keluar',
+  opname: 'Stock Opname',
+  edit: 'Ubah Manual',
+  import: 'Impor Excel',
+  delete: 'Hapus Item',
+};
+
+export async function exportStockMovementsExcel(
+  records: StockMovementRecord[],
+  label = 'Semua_Bahan'
+): Promise<void> {
+  const totalIn = records.reduce((s, r) => (r.delta > 0 ? s + r.delta : s), 0);
+  const totalOut = records.reduce((s, r) => (r.delta < 0 ? s + Math.abs(r.delta) : s), 0);
+
+  const ledgerSheet: Sheet<Blob> = {
+    sheet: 'Riwayat Mutasi Stok',
+    columns: [
+      { width: 20 },
+      { width: 18 },
+      { width: 28 },
+      { width: 18 },
+      { width: 12 },
+      { width: 12 },
+      { width: 12 },
+      { width: 10 },
+      { width: 32 },
+      { width: 20 },
+      { width: 12 },
+      { width: 22 },
+    ],
+    data: [
+      headerRow([
+        'Waktu',
+        'Barcode',
+        'Nama Bahan',
+        'Jenis Mutasi',
+        'Stok Awal',
+        'Perubahan',
+        'Stok Akhir',
+        'Satuan',
+        'Alasan / Keterangan',
+        'Pelaku',
+        'Peran',
+        'Referensi',
+      ]),
+      ...records.map((r) => [
+        cell(r.createdAt ? new Date(r.createdAt).toLocaleString('id-ID') : '-'),
+        cell(r.barcode || '-'),
+        cell(r.materialName || '-'),
+        cell(MOVEMENT_TYPE_LABEL_MAP[r.type] || r.type),
+        cell(r.qtyBefore, { align: 'right' }),
+        cell(r.delta, {
+          fontWeight: 'bold',
+          color: r.delta > 0 ? '#24724B' : r.delta < 0 ? '#B83B44' : '#6D5854',
+          align: 'right',
+        }),
+        cell(r.qtyAfter, { align: 'right' }),
+        cell(r.unit || 'pcs'),
+        cell(r.reason || '-'),
+        cell(r.actorName || '-'),
+        cell(r.actorRole || '-'),
+        cell(r.referenceId || '-'),
+      ]),
+      [
+        cell('TOTAL', { fontWeight: 'bold' }),
+        cell(''),
+        cell(`${records.length} mutasi`, { fontWeight: 'bold' }),
+        cell(''),
+        cell(''),
+        cell(`+${Math.round(totalIn * 100) / 100} / -${Math.round(totalOut * 100) / 100}`, {
+          fontWeight: 'bold',
+          align: 'right',
+        }),
+        cell(''),
+        cell(''),
+        cell(''),
+        cell(''),
+        cell(''),
+        cell(''),
+      ],
+    ],
+  };
+
+  await writeXlsxFile([ledgerSheet], { fontFamily: 'Calibri', fontSize: 10 }).toFile(
+    `Riwayat_Mutasi_Stok_${toFileSlug(label)}_${new Date().toISOString().slice(0, 10)}.xlsx`
+  );
+}
+
 

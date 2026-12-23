@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import {
   AlertTriangle,
@@ -8,26 +8,37 @@ import {
   CloudDownload,
   CloudUpload,
   ExternalLink,
+  FolderOpen,
   FolderSync,
   LogOut,
   RefreshCw,
   ShieldCheck,
   X,
 } from 'lucide-react';
-import type { DriveSyncMeta } from '../types';
+import type { DriveBackupCounts, DriveSyncMeta } from '../types';
 import {
   clearDriveAccessToken,
+  formatGoogleAuthError,
   getDriveAccessToken,
   initGoogleDriveAuth,
+  isInAppBrowser,
+  isRunningInIframe,
+  isStandalonePwa,
   logoutGoogleDrive,
   signInGoogleDrive,
   TARGET_DRIVE_EMAIL,
+  type GoogleSignInOptions,
 } from '../utils/googleDriveAuth';
 
 interface GoogleDriveServerPanelProps {
   authToken: string;
   driveSyncMeta: DriveSyncMeta | null;
   onDriveSyncMetaUpdated: (meta: DriveSyncMeta) => void;
+  autoSyncEnabled?: boolean;
+  autoSyncStatus?: 'idle' | 'syncing' | 'error';
+  hasUnsyncedChanges?: boolean;
+  onAutoSyncChange?: (enabled: boolean) => void;
+  onSynced?: () => void;
   onWorkspaceRestored: () => Promise<void>;
   onOpenCalendar?: () => void;
 }
@@ -45,10 +56,28 @@ interface DriveRemoteFile {
   webViewLink?: string;
 }
 
+const BACKUP_COUNT_LABELS: Array<{ key: keyof DriveBackupCounts; label: string }> = [
+  { key: 'employees', label: 'Karyawan' },
+  { key: 'attendance', label: 'Absensi' },
+  { key: 'products', label: 'Produk' },
+  { key: 'production', label: 'Produksi' },
+  { key: 'materials', label: 'Stok Bahan' },
+  { key: 'procurement', label: 'Kulakan' },
+  { key: 'tasks', label: 'Tugas' },
+  { key: 'violations', label: 'Pelanggaran' },
+  { key: 'activities', label: 'Aktivitas' },
+  { key: 'photos', label: 'Foto' },
+];
+
 export const GoogleDriveServerPanel: React.FC<GoogleDriveServerPanelProps> = ({
   authToken,
   driveSyncMeta,
   onDriveSyncMetaUpdated,
+  autoSyncEnabled = false,
+  autoSyncStatus = 'idle',
+  hasUnsyncedChanges = false,
+  onAutoSyncChange,
+  onSynced,
   onWorkspaceRestored,
   onOpenCalendar,
 }) => {
@@ -56,50 +85,163 @@ export const GoogleDriveServerPanel: React.FC<GoogleDriveServerPanelProps> = ({
   const [hasDriveToken, setHasDriveToken] = useState<boolean>(Boolean(getDriveAccessToken()));
   const [connectedUser, setConnectedUser] = useState<DriveRemoteUser | null>(null);
   const [remoteFile, setRemoteFile] = useState<DriveRemoteFile | null>(null);
+  const [remoteFolderLink, setRemoteFolderLink] = useState<string | undefined>(undefined);
+  const [liveCounts, setLiveCounts] = useState<DriveBackupCounts | null>(null);
   const [isTargetEmailMatch, setIsTargetEmailMatch] = useState<boolean>(false);
 
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [isSyncing, setIsSyncing] = useState<'push' | 'pull' | 'status' | null>(null);
-  const [confirmAction, setConfirmAction] = useState<'push' | 'pull' | null>(null);
-  const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [confirmAction, setConfirmAction] = useState<'push' | 'pull' | 'enable-auto-sync' | null>(
+    null
+  );
+  const [feedback, setFeedback] = useState<{
+    type: 'ok' | 'err';
+    text: string;
+    scopeMissing?: boolean;
+    suggestNewTab?: boolean;
+  } | null>(null);
+  const [preferAccountSelect, setPreferAccountSelect] = useState(false);
+  const [preferConsent, setPreferConsent] = useState(false);
+  const statusReqIdRef = useRef(0);
 
   const fetchDriveStatus = useCallback(
-    async (explicitToken?: string | null) => {
+    async (
+      explicitToken?: string | null,
+      options?: { showError?: boolean }
+    ): Promise<{
+      ok: boolean;
+      error?: string;
+      scopeMissing?: boolean;
+      apiDisabled?: boolean;
+      email?: string;
+      isTargetEmailMatch?: boolean;
+    }> => {
+      const reqId = ++statusReqIdRef.current;
       const token = explicitToken !== undefined ? explicitToken : getDriveAccessToken();
       setIsSyncing('status');
       try {
         const res = await fetch('/api/drive/status', {
           headers: {
             Authorization: `Bearer ${authToken}`,
-            ...(token ? { 'x-drive-access-token': token } : {}),
+            ...(token ? { 'x-google-access-token': token } : {}),
           },
         });
-        if (!res.ok) return;
-        const data = (await res.json()) as {
+        const data = (await res.json().catch(() => ({}))) as {
           driveSyncMeta?: DriveSyncMeta;
+          counts?: DriveBackupCounts;
+          folderLink?: string;
           needsAuth?: boolean;
+          scopeMissing?: boolean;
+          apiDisabled?: boolean;
           connectedUser?: DriveRemoteUser | null;
           isTargetEmailMatch?: boolean;
           remoteFile?: DriveRemoteFile | null;
           error?: string;
         };
+        if (reqId !== statusReqIdRef.current) {
+          return { ok: false };
+        }
         if (data.driveSyncMeta) {
           onDriveSyncMetaUpdated(data.driveSyncMeta);
         }
+        if (data.counts) {
+          setLiveCounts(data.counts);
+        }
+        if (data.folderLink) {
+          setRemoteFolderLink(data.folderLink);
+        }
+        const embedded = isRunningInIframe() || isInAppBrowser() || isStandalonePwa();
+        if (!res.ok) {
+          const message = data.error || 'Gagal memeriksa status koneksi Google Drive.';
+          if (data.scopeMissing) setPreferConsent(true);
+          if (options?.showError) {
+            setFeedback({
+              type: 'err',
+              text: message,
+              scopeMissing: Boolean(data.scopeMissing),
+              suggestNewTab: embedded && !data.apiDisabled,
+            });
+          }
+          return {
+            ok: false,
+            error: message,
+            scopeMissing: Boolean(data.scopeMissing),
+            apiDisabled: Boolean(data.apiDisabled),
+          };
+        }
         if (data.needsAuth) {
-          clearDriveAccessToken();
+          if (token && token === getDriveAccessToken()) {
+            clearDriveAccessToken();
+          }
+          if (!token && getDriveAccessToken()) {
+            return { ok: false };
+          }
           setHasDriveToken(false);
           setConnectedUser(null);
           setRemoteFile(null);
           setIsTargetEmailMatch(false);
-        } else {
-          setHasDriveToken(Boolean(token));
-          setConnectedUser(data.connectedUser || null);
-          setIsTargetEmailMatch(Boolean(data.isTargetEmailMatch));
-          setRemoteFile(data.remoteFile || null);
+          if (data.scopeMissing) setPreferConsent(true);
+          const message =
+            data.error ||
+            (token
+              ? 'Sesi Google Drive ditolak atau sudah kedaluwarsa. Silakan masuk ulang dengan Google.'
+              : undefined);
+          if (message && (options?.showError || token)) {
+            setFeedback({
+              type: 'err',
+              text: message,
+              scopeMissing: Boolean(data.scopeMissing),
+              suggestNewTab: embedded && !data.apiDisabled,
+            });
+          }
+          return {
+            ok: false,
+            error: message,
+            scopeMissing: Boolean(data.scopeMissing),
+            apiDisabled: Boolean(data.apiDisabled),
+          };
         }
+        if (data.error) {
+          setConnectedUser(null);
+          setRemoteFile(null);
+          setIsTargetEmailMatch(false);
+          if (data.scopeMissing) setPreferConsent(true);
+          setFeedback({
+            type: 'err',
+            text: data.error,
+            scopeMissing: Boolean(data.scopeMissing),
+            suggestNewTab: embedded && !data.apiDisabled,
+          });
+          return {
+            ok: false,
+            error: data.error,
+            scopeMissing: Boolean(data.scopeMissing),
+            apiDisabled: Boolean(data.apiDisabled),
+          };
+        }
+        setPreferConsent(false);
+        setHasDriveToken(Boolean(token));
+        setConnectedUser(data.connectedUser || null);
+        setIsTargetEmailMatch(Boolean(data.isTargetEmailMatch));
+        setRemoteFile(data.remoteFile || null);
+        return {
+          ok: true,
+          email: data.connectedUser?.emailAddress,
+          isTargetEmailMatch: Boolean(data.isTargetEmailMatch),
+        };
+      } catch {
+        if (reqId !== statusReqIdRef.current) {
+          return { ok: false };
+        }
+        const message = 'Gagal menghubungi server saat memeriksa status Google Drive.';
+        if (options?.showError || token) {
+          setFeedback({ type: 'err', text: message });
+        }
+        return { ok: false, error: message };
       } finally {
-        setIsSyncing(null);
+        if (reqId === statusReqIdRef.current) {
+          setIsSyncing(null);
+        }
       }
     },
     [authToken, onDriveSyncMetaUpdated]
@@ -124,36 +266,58 @@ export const GoogleDriveServerPanel: React.FC<GoogleDriveServerPanelProps> = ({
     void fetchDriveStatus(getDriveAccessToken());
   }, [fetchDriveStatus]);
 
-  const handleGoogleSignIn = async () => {
+  const handleGoogleSignIn = async (options?: GoogleSignInOptions) => {
     setFeedback(null);
     setIsSigningIn(true);
     try {
-      const { user, accessToken } = await signInGoogleDrive();
+      const mergedOptions: GoogleSignInOptions = {
+        forceAccountSelect: preferAccountSelect,
+        forceConsent: preferConsent,
+        ...options,
+      };
+      const { user, accessToken } = await signInGoogleDrive(mergedOptions);
       setFirebaseUser(user);
-      setHasDriveToken(Boolean(accessToken));
+      setPreferAccountSelect(false);
       if (!accessToken) {
+        setHasDriveToken(false);
+        setPreferConsent(true);
         setFeedback({
           type: 'err',
-          text: 'Izin akses Google Drive tidak diterima. Pastikan menyetujui izin Google Drive saat masuk.',
+          text: 'Izin akses Google Drive tidak diterima. Klik "Minta Ulang Izin Google" lalu centang kotak izin Google Drive & Google Calendar.',
+          scopeMissing: true,
+          suggestNewTab: isRunningInIframe() || isInAppBrowser() || isStandalonePwa(),
         });
         return;
       }
-      await fetchDriveStatus(accessToken);
-      const email = user.email || '';
+      const status = await fetchDriveStatus(accessToken, { showError: true });
+      if (!status.ok) {
+        if (status.error) {
+          setFeedback({
+            type: 'err',
+            text: status.error,
+            scopeMissing: Boolean(status.scopeMissing),
+            suggestNewTab:
+              !status.apiDisabled &&
+              (isRunningInIframe() || isInAppBrowser() || isStandalonePwa()),
+          });
+        }
+        return;
+      }
+      const email = status.email || user.email || '';
+      const matched =
+        status.isTargetEmailMatch ?? email.toLowerCase() === TARGET_DRIVE_EMAIL.toLowerCase();
       setFeedback({
         type: 'ok',
-        text:
-          email.toLowerCase() === TARGET_DRIVE_EMAIL.toLowerCase()
-            ? `Terhubung ke Google Drive server pusat (${email}).`
-            : `Terhubung sebagai ${email}. Disarankan menggunakan akun ${TARGET_DRIVE_EMAIL} untuk server pusat.`,
+        text: matched
+          ? `Terhubung ke Google Drive server pusat (${email}).`
+          : `Terhubung sebagai ${email}. Disarankan menggunakan akun ${TARGET_DRIVE_EMAIL} untuk server pusat.`,
       });
     } catch (err) {
+      const formatted = formatGoogleAuthError(err);
       setFeedback({
         type: 'err',
-        text:
-          err instanceof Error
-            ? `Gagal masuk dengan Google: ${err.message}`
-            : 'Gagal masuk dengan akun Google.',
+        text: formatted.message,
+        suggestNewTab: formatted.suggestNewTab,
       });
     } finally {
       setIsSigningIn(false);
@@ -162,6 +326,7 @@ export const GoogleDriveServerPanel: React.FC<GoogleDriveServerPanelProps> = ({
 
   const handleGoogleLogout = async () => {
     setFeedback(null);
+    setPreferAccountSelect(true);
     await logoutGoogleDrive();
     setFirebaseUser(null);
     setHasDriveToken(false);
@@ -175,6 +340,23 @@ export const GoogleDriveServerPanel: React.FC<GoogleDriveServerPanelProps> = ({
     if (!action) return;
     setConfirmAction(null);
     setFeedback(null);
+
+    if (action === 'enable-auto-sync') {
+      if (!getDriveAccessToken()) {
+        setHasDriveToken(false);
+        setFeedback({
+          type: 'err',
+          text: 'Sesi Google Drive belum aktif. Silakan klik "Sign in with Google" terlebih dahulu.',
+        });
+        return;
+      }
+      onAutoSyncChange?.(true);
+      setFeedback({
+        type: 'ok',
+        text: 'Sinkron otomatis Google Drive aktif. Setiap perubahan data selama sesi Google aktif akan otomatis disimpan ke Drive.',
+      });
+      return;
+    }
 
     const driveToken = getDriveAccessToken();
     if (!driveToken) {
@@ -194,13 +376,13 @@ export const GoogleDriveServerPanel: React.FC<GoogleDriveServerPanelProps> = ({
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${authToken}`,
-          'x-drive-access-token': driveToken,
+          'x-google-access-token': driveToken,
         },
         body: JSON.stringify({
           fileId: remoteFile?.id || driveSyncMeta?.fileId,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
       if (res.status === 401 || data?.needsAuth) {
         clearDriveAccessToken();
@@ -209,6 +391,7 @@ export const GoogleDriveServerPanel: React.FC<GoogleDriveServerPanelProps> = ({
         setFeedback({
           type: 'err',
           text: data?.error || 'Sesi Google Drive kedaluwarsa. Silakan Sign in with Google ulang.',
+          scopeMissing: Boolean(data?.scopeMissing),
         });
         return;
       }
@@ -224,24 +407,49 @@ export const GoogleDriveServerPanel: React.FC<GoogleDriveServerPanelProps> = ({
       if (data.driveSyncMeta) {
         onDriveSyncMetaUpdated(data.driveSyncMeta);
       }
+      if (data.counts) {
+        setLiveCounts(data.counts as DriveBackupCounts);
+      }
+      if (data.folderLink) {
+        setRemoteFolderLink(String(data.folderLink));
+      }
       if (data.remoteFile) {
         setRemoteFile(data.remoteFile);
       }
       if (typeof data.isTargetEmailMatch === 'boolean') {
         setIsTargetEmailMatch(data.isTargetEmailMatch);
       }
+      onSynced?.();
 
       if (action === 'pull') {
         await onWorkspaceRestored();
       }
 
-      setFeedback({
-        type: 'ok',
-        text:
-          action === 'push'
-            ? `Data server pusat berhasil disimpan ke Google Drive (${data.connectedEmail || TARGET_DRIVE_EMAIL}).`
-            : `Data server pusat berhasil dimuat dari Google Drive (${data.connectedEmail || TARGET_DRIVE_EMAIL}).`,
-      });
+      const emailLabel = data.connectedEmail || TARGET_DRIVE_EMAIL;
+      if (action === 'push') {
+        const photosTotal = Number(data.photosTotal || 0);
+        const photosUploaded = Number(data.photosUploaded || 0);
+        const photosFailed = Number(data.photosFailed || 0);
+        const photoNote =
+          photosTotal > 0
+            ? ` (${photosUploaded > 0 ? `${photosUploaded} foto baru diunggah, ` : ''}total ${photosTotal} foto${photosFailed > 0 ? `, ${photosFailed} gagal` : ''})`
+            : '';
+        setFeedback({
+          type: 'ok',
+          text: `Seluruh data${photoNote} berhasil disimpan ke Google Drive (${emailLabel}).`,
+        });
+      } else {
+        const photosRestored = Number(data.photosRestored || 0);
+        const photosFailed = Number(data.photosFailed || 0);
+        const photoNote =
+          photosRestored > 0 || photosFailed > 0
+            ? ` (${photosRestored} foto dipulihkan${photosFailed > 0 ? `, ${photosFailed} gagal` : ''})`
+            : '';
+        setFeedback({
+          type: 'ok',
+          text: `Seluruh data${photoNote} berhasil dimuat dari Google Drive (${emailLabel}).`,
+        });
+      }
     } catch {
       setFeedback({
         type: 'err',
@@ -257,11 +465,18 @@ export const GoogleDriveServerPanel: React.FC<GoogleDriveServerPanelProps> = ({
   const folderName = driveSyncMeta?.folderName || 'elcraft karyawan Server';
   const fileName = driveSyncMeta?.fileName || 'elcraft-karyawan-central-db.json';
   const targetEmail = driveSyncMeta?.targetEmail || TARGET_DRIVE_EMAIL;
+  const folderLink =
+    remoteFolderLink ||
+    (driveSyncMeta?.folderId
+      ? `https://drive.google.com/drive/folders/${encodeURIComponent(driveSyncMeta.folderId)}`
+      : undefined);
   const viewLink =
     remoteFile?.webViewLink ||
     (driveSyncMeta?.fileId
       ? `https://drive.google.com/file/d/${driveSyncMeta.fileId}/view`
       : undefined);
+  const displayCounts = liveCounts || driveSyncMeta?.lastCounts || null;
+  const isEmbeddedContext = isRunningInIframe() || isInAppBrowser() || isStandalonePwa();
 
   return (
     <section className="bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl p-5 space-y-4">
@@ -287,29 +502,65 @@ export const GoogleDriveServerPanel: React.FC<GoogleDriveServerPanelProps> = ({
                     : `Akun Aktif: ${activeEmail || 'Google'}`}
                 </span>
               </span>
+            ) : firebaseUser?.email ? (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-[#9E630B]/10 border border-[#9E630B]/30 text-[#9E630B]">
+                <span>Gmail Terhubung · Perlu Perpanjang Akses Drive</span>
+              </span>
             ) : (
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-[#F1ECE9] border border-[#D7CEC9] text-[#6D5854]">
                 <span>Perlu Masuk Google Drive</span>
               </span>
             )}
+            {hasDriveToken && autoSyncEnabled && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#24724B]/10 border border-[#24724B]/30 text-[#24724B]">
+                <RefreshCw className={`w-3 h-3 ${autoSyncStatus === 'syncing' ? 'animate-spin' : ''}`} />
+                <span>
+                  {autoSyncStatus === 'syncing'
+                    ? 'Menyinkronkan...'
+                    : autoSyncStatus === 'error'
+                    ? 'Auto-Sinkron Gagal'
+                    : 'Auto-Sinkron Aktif'}
+                </span>
+              </span>
+            )}
+            {hasDriveToken && hasUnsyncedChanges && !autoSyncEnabled && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#9E630B]/10 border border-[#9E630B]/30 text-[#9E630B]">
+                <span>Ada data baru belum disimpan</span>
+              </span>
+            )}
           </div>
           <p className="text-xs text-[#6D5854]">
-            Akun pusat: <strong className="text-[#4D2F2D]">{targetEmail}</strong> · Berkas:{' '}
-            <span className="font-medium text-[#4D2F2D]">
-              {folderName}/{fileName}
-            </span>
+            Akun pusat: <strong className="text-[#4D2F2D]">{targetEmail}</strong> · Folder:{' '}
+            <span className="font-medium text-[#4D2F2D]">{folderName}</span>{' '}
+            <span className="text-[#9A8783]">({fileName} + Foto/)</span>
           </p>
+          {!hasDriveToken && firebaseUser?.email && (
+            <p className="text-[11px] text-[#6D5854]">
+              Akun Gmail <strong className="text-[#4D2F2D]">{firebaseUser.email}</strong> tetap
+              terhubung untuk Database Cloud Permanen. Izin sementara Google Drive &amp; Kalender
+              otomatis berakhir setelah ±1 jam atau saat halaman dimuat ulang — klik{' '}
+              <strong>Sign in with Google</strong> untuk memperpanjang akses kapan saja.
+            </p>
+          )}
+          {!hasDriveToken && isEmbeddedContext && (
+            <p className="text-[11px] text-[#9E630B]">
+              Tips: jika jendela login Google tertutup/diblokir di tampilan ini, buka lewat{' '}
+              <strong>Buka di Tab Baru</strong> (Chrome/Safari) lalu centang izin Google Drive saat
+              masuk.
+            </p>
+          )}
         </div>
 
         {/* Auth or Sync Controls */}
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           {!hasDriveToken ? (
-            <button
-              type="button"
-              disabled={isSigningIn}
-              onClick={() => void handleGoogleSignIn()}
-              className="inline-flex items-center gap-2.5 px-4 py-2.5 bg-white hover:bg-[#F8F9FA] text-[#1F1F1F] border border-[#747775]/50 rounded-xl text-xs font-semibold shadow-sm transition-colors cursor-pointer disabled:opacity-60"
-            >
+            <>
+              <button
+                type="button"
+                disabled={isSigningIn}
+                onClick={() => void handleGoogleSignIn()}
+                className="inline-flex items-center gap-2.5 px-4 py-2.5 bg-white hover:bg-[#F8F9FA] text-[#1F1F1F] border border-[#747775]/50 rounded-xl text-xs font-semibold shadow-sm transition-colors cursor-pointer disabled:opacity-60"
+              >
               <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                 <path
                   fill="#4285F4"
@@ -329,7 +580,19 @@ export const GoogleDriveServerPanel: React.FC<GoogleDriveServerPanelProps> = ({
                 />
               </svg>
               <span>{isSigningIn ? 'Menghubungkan...' : 'Sign in with Google'}</span>
-            </button>
+              </button>
+              {isEmbeddedContext && typeof window !== 'undefined' && (
+                <a
+                  href={window.location.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2.5 bg-[#F1ECE9] hover:bg-[#D7CEC9] text-[#4D2F2D] border border-[#D7CEC9] rounded-xl text-xs font-semibold transition-colors"
+                >
+                  <span>Buka di Tab Baru</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              )}
+            </>
           ) : (
             <>
               <button
@@ -339,23 +602,49 @@ export const GoogleDriveServerPanel: React.FC<GoogleDriveServerPanelProps> = ({
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold bg-[#F2B6C0] hover:bg-[#E89EA9] text-[#4D2F2D] rounded-xl cursor-pointer disabled:opacity-50"
               >
                 <CloudUpload className="w-3.5 h-3.5" />
-                <span>{isSyncing === 'push' ? 'Menyimpan...' : 'Simpan ke Google Drive'}</span>
+                <span>{isSyncing === 'push' ? 'Menyimpan...' : 'Simpan Semua ke Drive'}</span>
               </button>
+
+              {onAutoSyncChange && (
+                <button
+                  type="button"
+                  disabled={isSyncing !== null}
+                  onClick={() => {
+                    if (autoSyncEnabled) {
+                      onAutoSyncChange(false);
+                      setFeedback({
+                        type: 'ok',
+                        text: 'Sinkron otomatis dimatikan. Anda tetap bisa klik "Simpan Semua ke Drive" kapan saja.',
+                      });
+                    } else {
+                      setConfirmAction('enable-auto-sync');
+                    }
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border cursor-pointer disabled:opacity-50 transition-colors ${
+                    autoSyncEnabled
+                      ? 'bg-[#24724B]/12 border-[#24724B]/40 text-[#24724B] hover:bg-[#24724B]/20'
+                      : 'bg-[#F1ECE9] border-[#D7CEC9] text-[#4D2F2D] hover:bg-[#D7CEC9]'
+                  }`}
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${autoSyncStatus === 'syncing' ? 'animate-spin' : ''}`} />
+                  <span>{autoSyncEnabled ? 'Auto-Sinkron: Aktif' : 'Aktifkan Auto-Sinkron'}</span>
+                </button>
+              )}
 
               <button
                 type="button"
                 disabled={isSyncing !== null}
                 onClick={() => setConfirmAction('pull')}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold bg-[#F1ECE9] hover:bg-[#D7CEC9] border border-[#A34257]/50 text-[#A34257] rounded-xl cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold bg-[#F1ECE9] hover:bg-[#D7CEC9] border border-[#A34257]/50 text-[#A34257] rounded-xl cursor-pointer disabled:opacity-50"
               >
                 <CloudDownload className="w-3.5 h-3.5" />
-                <span>{isSyncing === 'pull' ? 'Memuat...' : 'Muat dari Google Drive'}</span>
+                <span>{isSyncing === 'pull' ? 'Memuat...' : 'Muat dari Drive'}</span>
               </button>
 
               <button
                 type="button"
                 disabled={isSyncing !== null}
-                onClick={() => void fetchDriveStatus()}
+                onClick={() => void fetchDriveStatus(undefined, { showError: true })}
                 className="p-2 rounded-xl bg-[#F1ECE9] hover:bg-[#D7CEC9] border border-[#D7CEC9] text-[#4D2F2D] cursor-pointer disabled:opacity-50"
                 title="Periksa ulang status Google Drive"
               >
@@ -391,7 +680,7 @@ export const GoogleDriveServerPanel: React.FC<GoogleDriveServerPanelProps> = ({
           </div>
           <button
             type="button"
-            onClick={() => void handleGoogleSignIn()}
+            onClick={() => void handleGoogleSignIn({ forceAccountSelect: true })}
             className="px-3 py-1.5 rounded-lg bg-[#FAF7F5] border border-[#9E630B]/40 text-[#4D2F2D] font-semibold cursor-pointer shrink-0"
           >
             Pilih {targetEmail}
@@ -400,55 +689,114 @@ export const GoogleDriveServerPanel: React.FC<GoogleDriveServerPanelProps> = ({
       )}
 
       {/* Sync Info Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#F1ECE9] border border-[#D7CEC9] text-[11px] text-[#6D5854]">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="inline-flex items-center gap-1.5 text-[#4D2F2D] font-medium">
-            <FolderSync className="w-3.5 h-3.5 text-[#A34257]" />
-            <span>
-              Sinkronisasi terakhir:{' '}
-              {driveSyncMeta?.lastSyncedAt
-                ? `${new Date(driveSyncMeta.lastSyncedAt).toLocaleString('id-ID')} (${
-                    driveSyncMeta.lastDirection === 'pull' ? 'Muat dari Drive' : 'Simpan ke Drive'
-                  }${driveSyncMeta.lastSyncedBy ? ` oleh ${driveSyncMeta.lastSyncedBy}` : ''})`
-                : 'Belum pernah disinkronkan'}
+      <div className="rounded-xl bg-[#F1ECE9] border border-[#D7CEC9] px-3.5 py-2.5 space-y-2.5 text-[11px] text-[#6D5854]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="inline-flex items-center gap-1.5 text-[#4D2F2D] font-medium">
+              <FolderSync className="w-3.5 h-3.5 text-[#A34257]" />
+              <span>
+                Sinkronisasi terakhir:{' '}
+                {driveSyncMeta?.lastSyncedAt
+                  ? `${new Date(driveSyncMeta.lastSyncedAt).toLocaleString('id-ID')} (${
+                      driveSyncMeta.lastDirection === 'pull'
+                        ? 'Muat dari Drive'
+                        : driveSyncMeta.lastMode === 'auto'
+                        ? 'Otomatis ke Drive'
+                        : 'Simpan ke Drive'
+                    }${driveSyncMeta.lastSyncedBy ? ` oleh ${driveSyncMeta.lastSyncedBy}` : ''})`
+                  : 'Belum pernah disinkronkan'}
+              </span>
             </span>
-          </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            {onOpenCalendar && (
+              <button
+                type="button"
+                onClick={onOpenCalendar}
+                className="inline-flex items-center gap-1 text-[#A34257] font-semibold hover:underline cursor-pointer"
+              >
+                <Calendar className="w-3.5 h-3.5" />
+                <span>Google Kalender</span>
+              </button>
+            )}
+            {folderLink && (
+              <a
+                href={folderLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[#A34257] font-semibold hover:underline"
+              >
+                <FolderOpen className="w-3.5 h-3.5" />
+                <span>Buka Folder di Drive</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            )}
+            {viewLink && (
+              <a
+                href={viewLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[#A34257] font-semibold hover:underline"
+              >
+                <span>Lihat Berkas DB</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            )}
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          {onOpenCalendar && (
-            <button
-              type="button"
-              onClick={onOpenCalendar}
-              className="inline-flex items-center gap-1 text-[#A34257] font-semibold hover:underline cursor-pointer"
-            >
-              <Calendar className="w-3.5 h-3.5" />
-              <span>Buka Google Kalender</span>
-            </button>
-          )}
-          {viewLink && (
-            <a
-              href={viewLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-[#A34257] font-semibold hover:underline"
-            >
-              <span>Lihat Berkas di Drive</span>
-              <ExternalLink className="w-3 h-3" />
-            </a>
-          )}
-        </div>
+        {displayCounts && (
+          <div className="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-1.5 pt-2 border-t border-[#D7CEC9]/80">
+            {BACKUP_COUNT_LABELS.map(({ key, label }) => (
+              <div
+                key={key}
+                className="px-2 py-1 rounded-lg bg-[#FAF7F5] border border-[#D7CEC9]/70 flex items-center justify-between lg:flex-col lg:items-start gap-0.5"
+              >
+                <span className="text-[10px] text-[#6D5854] truncate">{label}</span>
+                <span className="text-xs font-bold text-[#4D2F2D] tabular-nums">
+                  {displayCounts[key] ?? 0}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {feedback && (
         <div
-          className={`p-3 rounded-xl border text-xs ${
+          className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 p-3 rounded-xl border text-xs ${
             feedback.type === 'ok'
               ? 'bg-[#24724B]/10 border-[#24724B]/30 text-[#24724B]'
               : 'bg-[#B83B44]/10 border-[#B83B44]/30 text-[#B83B44]'
           }`}
         >
-          {feedback.text}
+          <span>{feedback.text}</span>
+          {feedback.type === 'err' && (feedback.scopeMissing || feedback.suggestNewTab) && (
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {feedback.scopeMissing && (
+                <button
+                  type="button"
+                  disabled={isSigningIn}
+                  onClick={() => void handleGoogleSignIn({ forceConsent: true })}
+                  className="px-3 py-1.5 rounded-lg bg-[#FAF7F5] border border-[#B83B44]/40 text-[#4D2F2D] font-semibold hover:bg-white cursor-pointer disabled:opacity-50"
+                >
+                  Minta Ulang Izin Google
+                </button>
+              )}
+              {feedback.suggestNewTab && typeof window !== 'undefined' && (
+                <a
+                  href={window.location.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#FAF7F5] border border-[#B83B44]/40 text-[#4D2F2D] font-semibold hover:bg-white"
+                >
+                  <span>Buka di Tab Baru</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -464,7 +812,9 @@ export const GoogleDriveServerPanel: React.FC<GoogleDriveServerPanelProps> = ({
                 <div>
                   <h4 className="text-sm font-bold text-[#4D2F2D]">
                     {confirmAction === 'push'
-                      ? 'Konfirmasi Simpan ke Google Drive'
+                      ? 'Konfirmasi Simpan Semua ke Google Drive'
+                      : confirmAction === 'enable-auto-sync'
+                      ? 'Aktifkan Sinkron Otomatis ke Google Drive'
                       : 'Konfirmasi Muat dari Google Drive'}
                   </h4>
                   <p className="text-[11px] text-[#6D5854]">
@@ -485,15 +835,30 @@ export const GoogleDriveServerPanel: React.FC<GoogleDriveServerPanelProps> = ({
               {confirmAction === 'push' ? (
                 <>
                   <p>
-                    Tindakan ini akan <strong>membuat atau memperbarui</strong> berkas{' '}
-                    <strong>
-                      {folderName}/{fileName}
-                    </strong>{' '}
-                    di Google Drive akun <strong>{activeEmail || targetEmail}</strong>.
+                    Tindakan ini akan <strong>membuat atau memperbarui</strong> folder{' '}
+                    <strong>{folderName}</strong> (berkas <strong>{fileName}</strong> beserta folder{' '}
+                    <strong>Foto/</strong>) di Google Drive akun{' '}
+                    <strong>{activeEmail || targetEmail}</strong>.
                   </p>
                   <p className="text-[#6D5854]">
-                    Seluruh data karyawan, absensi, produk master, hasil produksi, tugas, dan
-                    aktivitas terbaru akan disimpan sebagai salinan server pusat.
+                    Mencakup seluruh data karyawan, absensi, produk master, hasil produksi, stok
+                    bahan, catatan &amp; pengajuan kulakan, tugas, poin pelanggaran, aktivitas,
+                    lokasi kerja, pengaturan pengingat, dan semua foto yang diunggah (hanya foto
+                    baru yang diunggah ulang).
+                  </p>
+                </>
+              ) : confirmAction === 'enable-auto-sync' ? (
+                <>
+                  <p>
+                    Selama Anda tetap terhubung dengan Google pada sesi ini, setiap perubahan data
+                    di aplikasi akan <strong>otomatis memperbarui</strong> berkas{' '}
+                    <strong>{fileName}</strong> dan foto baru di folder{' '}
+                    <strong>{folderName}</strong> pada Google Drive akun{' '}
+                    <strong>{activeEmail || targetEmail}</strong>.
+                  </p>
+                  <p className="text-[#6D5854]">
+                    Jika halaman dimuat ulang atau sesi Google berakhir (sekitar 1 jam), sinkron
+                    otomatis akan berhenti demi keamanan hingga Anda masuk kembali dengan Google.
                   </p>
                 </>
               ) : (
@@ -503,7 +868,8 @@ export const GoogleDriveServerPanel: React.FC<GoogleDriveServerPanelProps> = ({
                     <strong>
                       {folderName}/{fileName}
                     </strong>{' '}
-                    dari Google Drive akun <strong>{activeEmail || targetEmail}</strong> dan{' '}
+                    beserta foto yang hilang dari Google Drive akun{' '}
+                    <strong>{activeEmail || targetEmail}</strong> dan{' '}
                     <strong className="text-[#B83B44]">menimpa data server aktif saat ini</strong>.
                   </p>
                   <p className="text-[#6D5854]">
@@ -528,10 +894,16 @@ export const GoogleDriveServerPanel: React.FC<GoogleDriveServerPanelProps> = ({
                 className={`px-4 py-2 text-xs font-bold rounded-xl cursor-pointer ${
                   confirmAction === 'push'
                     ? 'bg-[#F2B6C0] hover:bg-[#E89EA9] text-[#4D2F2D]'
+                    : confirmAction === 'enable-auto-sync'
+                    ? 'bg-[#24724B] hover:bg-[#1D5C3C] text-white'
                     : 'bg-[#A34257] hover:bg-[#8C3448] text-white'
                 }`}
               >
-                {confirmAction === 'push' ? 'Ya, Simpan ke Drive' : 'Ya, Muat ke Server'}
+                {confirmAction === 'push'
+                  ? 'Ya, Simpan Semua ke Drive'
+                  : confirmAction === 'enable-auto-sync'
+                  ? 'Ya, Aktifkan Auto-Sinkron'
+                  : 'Ya, Muat ke Server'}
               </button>
             </div>
           </div>

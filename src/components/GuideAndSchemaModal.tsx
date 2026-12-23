@@ -15,7 +15,7 @@ const QA_CHECKLIST = [
   'Unduh Template Excel Produk, ubah/tambah produk & manik, lalu impor kembali berhasil memperbarui Master Produk.',
   'Unggah file Excel, CSV, atau PDF (termasuk PDF hasil scan) di menu Produksi -> pratinjau AI per kategori -> simpan setelah dikonfirmasi.',
   'Tugas karyawan bisa dicentang selesai dan dilampiri foto bukti terkompresi atau tautan dokumen.',
-  'Kepala Gudang menjalankan Analisis Kulakan AI sesuai filter periode dan melihat prioritas belanja +20%.',
+  'Tim Gudang menjalankan Analisis Kulakan AI sesuai filter periode dan melihat prioritas belanja +20%.',
   'Ekspor Laporan PDF, Excel Lengkap, dan Excel Bulanan (1 sheet per bulan) sesuai filter periode.',
   'Aplikasi dapat diinstal sebagai PWA di Android Chrome dan iPhone Safari (Tambahkan ke Layar Utama) via HTTPS.',
 ];

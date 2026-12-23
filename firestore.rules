@@ -1,0 +1,641 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Primitive Helpers ----------
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner() {
+      return isVerifiedUser() && request.auth.token.email == 'leoiainjember15@gmail.com';
+    }
+
+    function isAdmin() {
+      return isOwner() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isAllowedWorkspace(workspaceId) {
+      return isValidId(workspaceId) && workspaceId == 'elcraft';
+    }
+
+    function parentWorkspaceExists(workspaceId) {
+      return exists(/databases/$(database)/documents/workspaces/$(workspaceId)) ||
+        existsAfter(/databases/$(database)/documents/workspaces/$(workspaceId));
+    }
+
+    function isOptString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptNumber(data, key) {
+      return !(key in data) || (data[key] is number);
+    }
+
+    function isOptBool(data, key) {
+      return !(key in data) || (data[key] is bool);
+    }
+
+    function isOptEnum(data, key, allowed) {
+      return !(key in data) || (data[key] is string && data[key] in allowed);
+    }
+
+    // ---------- Entity Validation Blueprints ----------
+    function isValidAdmin(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'role', 'createdAt']) &&
+        data.uid is string && data.uid == uid && isValidId(data.uid) &&
+        data.email is string && data.email.size() > 0 && data.email.size() <= 200 &&
+        data.role is string && data.role in ['owner', 'admin'] &&
+        data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    function isValidWorkLocation(loc) {
+      return loc is map &&
+        loc.keys().hasAll(['locationName', 'latitude', 'longitude', 'radiusMeters', 'enforceRadius']) &&
+        loc.keys().hasOnly(['locationName', 'latitude', 'longitude', 'radiusMeters', 'enforceRadius', 'updatedBy', 'updatedAt']) &&
+        loc.locationName is string && loc.locationName.size() <= 200 &&
+        loc.latitude is number &&
+        loc.longitude is number &&
+        loc.radiusMeters is number && loc.radiusMeters >= 0 && loc.radiusMeters <= 100000 &&
+        loc.enforceRadius is bool &&
+        isOptString(loc, 'updatedBy', 160) &&
+        isOptString(loc, 'updatedAt', 64);
+    }
+
+    function isValidReminderSettings(rs) {
+      return rs is map &&
+        rs.keys().hasOnly(['ownerWhatsapp', 'ownerName', 'autoPushEnabled', 'autoWhatsappEnabled', 'updatedAt']) &&
+        isOptString(rs, 'ownerWhatsapp', 40) &&
+        isOptString(rs, 'ownerName', 120) &&
+        isOptBool(rs, 'autoPushEnabled') &&
+        isOptBool(rs, 'autoWhatsappEnabled') &&
+        isOptString(rs, 'updatedAt', 64);
+    }
+
+    function isValidDriveSyncMeta(meta) {
+      return meta is map &&
+        meta.keys().hasOnly([
+          'targetEmail', 'connectedEmail', 'folderId', 'folderName', 'mediaFolderId',
+          'fileId', 'fileName', 'lastSyncedAt', 'lastDirection', 'lastMode',
+          'lastSyncedBy', 'photosSyncedCount', 'lastCounts'
+        ]) &&
+        isOptString(meta, 'targetEmail', 200) &&
+        isOptString(meta, 'connectedEmail', 200) &&
+        isOptString(meta, 'folderId', 200) &&
+        isOptString(meta, 'folderName', 200) &&
+        isOptString(meta, 'mediaFolderId', 200) &&
+        isOptString(meta, 'fileId', 200) &&
+        isOptString(meta, 'fileName', 200) &&
+        isOptString(meta, 'lastSyncedAt', 64) &&
+        isOptEnum(meta, 'lastDirection', ['push', 'pull']) &&
+        isOptEnum(meta, 'lastMode', ['manual', 'auto']) &&
+        isOptString(meta, 'lastSyncedBy', 160) &&
+        isOptNumber(meta, 'photosSyncedCount') &&
+        (!('lastCounts' in meta) || (meta.lastCounts is map && meta.lastCounts.size() <= 15));
+    }
+
+    function isValidWorkspaceMeta(data, workspaceId) {
+      return data.keys().hasAll(['workspaceId', 'ownerEmail', 'schemaVersion', 'serverRevision', 'workLocation', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'workspaceId', 'ownerEmail', 'schemaVersion', 'serverRevision',
+          'workLocation', 'reminderSettings', 'driveSyncMeta', 'counts',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.workspaceId is string && data.workspaceId == workspaceId &&
+        data.ownerEmail is string && data.ownerEmail == 'leoiainjember15@gmail.com' &&
+        data.schemaVersion is number && data.schemaVersion == 1 &&
+        data.serverRevision is number && data.serverRevision >= 0 &&
+        isValidWorkLocation(data.workLocation) &&
+        (!('reminderSettings' in data) || isValidReminderSettings(data.reminderSettings)) &&
+        (!('driveSyncMeta' in data) || isValidDriveSyncMeta(data.driveSyncMeta)) &&
+        (!('counts' in data) || (data.counts is map && data.counts.size() <= 15)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidEmployee(data, recordId) {
+      return data.keys().hasAll(['id', 'userRole', 'accountStatus', 'name', 'role', 'department', 'status', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'username', 'passwordHash', 'userRole', 'accountStatus', 'hasAccount',
+          'name', 'role', 'department', 'email', 'phone', 'location', 'address',
+          'tenure', 'performanceNote', 'avatarUrl', 'bio', 'status',
+          'notificationsEnabled', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id is string && data.id == recordId && isValidId(data.id) &&
+        isOptString(data, 'username', 80) &&
+        isOptString(data, 'passwordHash', 300) &&
+        data.userRole is string && data.userRole in ['owner', 'admin', 'produksi', 'konten', 'gudang'] &&
+        data.accountStatus is string && data.accountStatus in ['active', 'pending', 'rejected'] &&
+        isOptBool(data, 'hasAccount') &&
+        data.name is string && data.name.size() > 0 && data.name.size() <= 160 &&
+        data.role is string && data.role.size() <= 160 &&
+        data.department is string && data.department.size() <= 160 &&
+        isOptString(data, 'email', 200) &&
+        isOptString(data, 'phone', 60) &&
+        isOptString(data, 'location', 200) &&
+        isOptString(data, 'address', 500) &&
+        isOptString(data, 'tenure', 120) &&
+        isOptString(data, 'performanceNote', 1000) &&
+        isOptString(data, 'avatarUrl', 2048) &&
+        isOptString(data, 'bio', 1000) &&
+        data.status is string && data.status in ['Aktif', 'Cuti', 'Menunggu Persetujuan'] &&
+        isOptBool(data, 'notificationsEnabled') &&
+        isOptString(data, 'createdAt', 64) &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidAttendance(data, recordId) {
+      return data.keys().hasAll(['id', 'employeeId', 'employeeName', 'type', 'timestamp', 'date', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'employeeId', 'employeeName', 'employeeRole', 'type', 'timestamp', 'date',
+          'latitude', 'longitude', 'accuracyMeters', 'distanceMeters', 'withinRadius',
+          'photoUrl', 'captureMethod', 'source', 'updatedAt'
+        ]) &&
+        data.id is string && data.id == recordId && isValidId(data.id) &&
+        data.employeeId is string && isValidId(data.employeeId) &&
+        data.employeeName is string && data.employeeName.size() <= 160 &&
+        isOptEnum(data, 'employeeRole', ['owner', 'admin', 'produksi', 'konten', 'gudang']) &&
+        data.type is string && data.type in ['masuk', 'pulang'] &&
+        data.timestamp is string && data.timestamp.size() <= 64 &&
+        data.date is string && data.date.size() <= 20 &&
+        isOptNumber(data, 'latitude') &&
+        isOptNumber(data, 'longitude') &&
+        isOptNumber(data, 'accuracyMeters') &&
+        isOptNumber(data, 'distanceMeters') &&
+        isOptBool(data, 'withinRadius') &&
+        isOptString(data, 'photoUrl', 2048) &&
+        isOptString(data, 'captureMethod', 40) &&
+        isOptString(data, 'source', 40) &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidProduct(data, recordId) {
+      return data.keys().hasAll(['id', 'sku', 'name', 'category', 'jasaPerPcs', 'nilaiJualPerPcs', 'biayaBahanPerPcs', 'beads', 'syncedAt']) &&
+        data.keys().hasOnly([
+          'id', 'sku', 'name', 'category', 'jasaPerPcs', 'nilaiJualPerPcs',
+          'hargaCoret', 'hargaFinalShopee', 'biayaBahanPerPcs', 'photoUrl',
+          'beads', 'updatedAt', 'syncedAt'
+        ]) &&
+        data.id is string && data.id == recordId && isValidId(data.id) &&
+        data.sku is string && data.sku.size() <= 80 &&
+        data.name is string && data.name.size() > 0 && data.name.size() <= 200 &&
+        data.category is string && data.category in ['Bros', 'Cincin', 'Gelang', 'Kalung', 'Lainnya'] &&
+        data.jasaPerPcs is number &&
+        data.nilaiJualPerPcs is number &&
+        isOptNumber(data, 'hargaCoret') &&
+        isOptNumber(data, 'hargaFinalShopee') &&
+        data.biayaBahanPerPcs is number &&
+        isOptString(data, 'photoUrl', 2048) &&
+        data.beads is list && data.beads.size() <= 100 &&
+        (data.beads.size() == 0 || data.beads[0] is map) &&
+        isOptString(data, 'updatedAt', 64) &&
+        data.syncedAt is timestamp && data.syncedAt == request.time;
+    }
+
+    function isValidProduction(data, recordId) {
+      return data.keys().hasAll(['id', 'date', 'employeeId', 'employeeName', 'productName', 'qty', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'date', 'timestamp', 'employeeId', 'employeeName', 'productId', 'productName',
+          'category', 'qty', 'jasaPerPcs', 'nilaiJualPerPcs', 'totalJasa', 'totalNilai',
+          'totalBiayaBahan', 'attendanceId', 'photoUrl', 'notes', 'source',
+          'taskId', 'taskItemId', 'updatedAt'
+        ]) &&
+        data.id is string && data.id == recordId && isValidId(data.id) &&
+        data.date is string && data.date.size() <= 20 &&
+        isOptString(data, 'timestamp', 64) &&
+        data.employeeId is string && isValidId(data.employeeId) &&
+        data.employeeName is string && data.employeeName.size() <= 160 &&
+        isOptString(data, 'productId', 128) &&
+        data.productName is string && data.productName.size() <= 200 &&
+        isOptEnum(data, 'category', ['Bros', 'Cincin', 'Gelang', 'Kalung', 'Lainnya']) &&
+        data.qty is number &&
+        isOptNumber(data, 'jasaPerPcs') &&
+        isOptNumber(data, 'nilaiJualPerPcs') &&
+        isOptNumber(data, 'totalJasa') &&
+        isOptNumber(data, 'totalNilai') &&
+        isOptNumber(data, 'totalBiayaBahan') &&
+        isOptString(data, 'attendanceId', 128) &&
+        isOptString(data, 'photoUrl', 2048) &&
+        isOptString(data, 'notes', 1000) &&
+        isOptString(data, 'source', 40) &&
+        isOptString(data, 'taskId', 128) &&
+        isOptString(data, 'taskItemId', 128) &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidMaterial(data, recordId) {
+      return data.keys().hasAll(['id', 'barcode', 'name', 'quantity', 'unit', 'supplierName', 'supplierChannel', 'syncedAt']) &&
+        data.keys().hasOnly([
+          'id', 'barcode', 'name', 'variant', 'photoUrl', 'quantity', 'unit',
+          'purchaseUnit', 'conversionFactor', 'purchasePrice', 'unitPrice', 'pricePerPcs', 'minStock',
+          'supplierName', 'supplierChannel', 'supplierWhatsapp', 'supplierAddress',
+          'supplierNotes', 'notes', 'createdAt', 'updatedAt', 'updatedBy', 'syncedAt'
+        ]) &&
+        data.id is string && data.id == recordId && isValidId(data.id) &&
+        data.barcode is string && data.barcode.size() <= 120 &&
+        data.name is string && data.name.size() > 0 && data.name.size() <= 240 &&
+        isOptString(data, 'variant', 160) &&
+        isOptString(data, 'photoUrl', 2048) &&
+        data.quantity is number &&
+        data.unit is string && data.unit.size() <= 60 &&
+        isOptString(data, 'purchaseUnit', 60) &&
+        isOptNumber(data, 'conversionFactor') &&
+        isOptNumber(data, 'purchasePrice') &&
+        isOptNumber(data, 'unitPrice') &&
+        isOptNumber(data, 'pricePerPcs') &&
+        isOptNumber(data, 'minStock') &&
+        data.supplierName is string && data.supplierName.size() <= 200 &&
+        data.supplierChannel is string && data.supplierChannel in ['toko_offline', 'whatsapp', 'online'] &&
+        isOptString(data, 'supplierWhatsapp', 60) &&
+        isOptString(data, 'supplierAddress', 400) &&
+        isOptString(data, 'supplierNotes', 600) &&
+        isOptString(data, 'notes', 600) &&
+        isOptString(data, 'createdAt', 64) &&
+        isOptString(data, 'updatedAt', 64) &&
+        isOptString(data, 'updatedBy', 160) &&
+        data.syncedAt is timestamp && data.syncedAt == request.time;
+    }
+
+    function isValidStockMovement(data, recordId) {
+      return data.keys().hasAll([
+          'id', 'materialId', 'materialName', 'barcode', 'type',
+          'qtyBefore', 'delta', 'qtyAfter', 'unit', 'reason',
+          'actorId', 'actorName', 'actorRole', 'createdAt', 'syncedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'materialId', 'materialName', 'barcode', 'type',
+          'qtyBefore', 'delta', 'qtyAfter', 'unit', 'reason', 'referenceId',
+          'actorId', 'actorName', 'actorRole', 'createdAt', 'syncedAt'
+        ]) &&
+        data.id is string && data.id == recordId && isValidId(data.id) &&
+        data.materialId is string && data.materialId.size() > 0 && data.materialId.size() <= 128 &&
+        data.materialName is string && data.materialName.size() > 0 && data.materialName.size() <= 240 &&
+        data.barcode is string && data.barcode.size() <= 120 &&
+        data.type is string && data.type in [
+          'in_procurement', 'in_initial', 'adjust_in', 'adjust_out',
+          'opname', 'edit', 'import', 'delete'
+        ] &&
+        data.qtyBefore is number &&
+        data.delta is number &&
+        data.qtyAfter is number &&
+        data.unit is string && data.unit.size() <= 60 &&
+        data.reason is string && data.reason.size() <= 400 &&
+        isOptString(data, 'referenceId', 128) &&
+        data.actorId is string && data.actorId.size() > 0 && data.actorId.size() <= 128 &&
+        data.actorName is string && data.actorName.size() > 0 && data.actorName.size() <= 160 &&
+        data.actorRole is string && data.actorRole in ['owner', 'admin', 'produksi', 'konten', 'gudang'] &&
+        data.createdAt is string && data.createdAt.size() <= 64 &&
+        data.syncedAt is timestamp && data.syncedAt == request.time;
+    }
+
+    function isValidProcurement(data, recordId) {
+      return data.keys().hasAll(['id', 'date', 'itemName', 'qty', 'unit', 'storeName', 'channel', 'syncedAt']) &&
+        data.keys().hasOnly([
+          'id', 'date', 'estimatedArrival', 'itemName', 'materialId', 'qty', 'unit',
+          'conversionFactor', 'targetStockUnit',
+          'unitPrice', 'totalPrice', 'channel', 'storeName', 'storeWhatsapp', 'notes',
+          'status', 'deliveryStatus', 'requestedBy', 'requestedById', 'requestedAt',
+          'reviewedBy', 'reviewedById', 'reviewedAt', 'reviewNote',
+          'recordedToStock', 'receivedBy', 'receivedById', 'receivedAt', 'receivedQty',
+          'receiveNote', 'arrivalReminderSentAt',
+          'recordedBy', 'recordedById', 'createdAt', 'updatedAt', 'syncedAt'
+        ]) &&
+        data.id is string && data.id == recordId && isValidId(data.id) &&
+        data.date is string && data.date.size() <= 20 &&
+        isOptString(data, 'estimatedArrival', 20) &&
+        data.itemName is string && data.itemName.size() > 0 && data.itemName.size() <= 240 &&
+        isOptString(data, 'materialId', 128) &&
+        data.qty is number &&
+        data.unit is string && data.unit.size() <= 60 &&
+        isOptNumber(data, 'conversionFactor') &&
+        isOptString(data, 'targetStockUnit', 60) &&
+        isOptNumber(data, 'unitPrice') &&
+        isOptNumber(data, 'totalPrice') &&
+        data.channel is string && data.channel in ['toko_offline', 'whatsapp', 'online'] &&
+        data.storeName is string && data.storeName.size() <= 200 &&
+        isOptString(data, 'storeWhatsapp', 60) &&
+        isOptString(data, 'notes', 1000) &&
+        isOptEnum(data, 'status', ['pending', 'approved', 'rejected']) &&
+        isOptEnum(data, 'deliveryStatus', ['in_transit', 'received']) &&
+        isOptString(data, 'requestedBy', 160) &&
+        isOptString(data, 'requestedById', 128) &&
+        isOptString(data, 'requestedAt', 64) &&
+        isOptString(data, 'reviewedBy', 160) &&
+        isOptString(data, 'reviewedById', 128) &&
+        isOptString(data, 'reviewedAt', 64) &&
+        isOptString(data, 'reviewNote', 600) &&
+        isOptBool(data, 'recordedToStock') &&
+        isOptString(data, 'receivedBy', 160) &&
+        isOptString(data, 'receivedById', 128) &&
+        isOptString(data, 'receivedAt', 64) &&
+        isOptNumber(data, 'receivedQty') &&
+        isOptString(data, 'receiveNote', 600) &&
+        isOptString(data, 'arrivalReminderSentAt', 20) &&
+        isOptString(data, 'recordedBy', 160) &&
+        isOptString(data, 'recordedById', 128) &&
+        isOptString(data, 'createdAt', 64) &&
+        isOptString(data, 'updatedAt', 64) &&
+        data.syncedAt is timestamp && data.syncedAt == request.time;
+    }
+
+    function isValidViolation(data, recordId) {
+      return data.keys().hasAll(['id', 'employeeId', 'employeeName', 'date', 'points', 'penaltyAmount', 'reason', 'syncedAt']) &&
+        data.keys().hasOnly([
+          'id', 'employeeId', 'employeeName', 'date', 'points', 'penaltyAmount',
+          'reason', 'recordedBy', 'recordedById', 'createdAt', 'updatedAt', 'syncedAt'
+        ]) &&
+        data.id is string && data.id == recordId && isValidId(data.id) &&
+        data.employeeId is string && isValidId(data.employeeId) &&
+        data.employeeName is string && data.employeeName.size() <= 160 &&
+        data.date is string && data.date.size() <= 20 &&
+        data.points is number && data.points >= 0 &&
+        data.penaltyAmount is number && data.penaltyAmount >= 0 &&
+        data.reason is string && data.reason.size() <= 1000 &&
+        isOptString(data, 'recordedBy', 160) &&
+        isOptString(data, 'recordedById', 128) &&
+        isOptString(data, 'createdAt', 64) &&
+        isOptString(data, 'updatedAt', 64) &&
+        data.syncedAt is timestamp && data.syncedAt == request.time;
+    }
+
+    function isValidTask(data, recordId) {
+      return data.keys().hasAll(['id', 'title', 'assigneeId', 'assigneeName', 'priority', 'deadline', 'status', 'progressPercent', 'syncedAt']) &&
+        data.keys().hasOnly([
+          'id', 'title', 'description', 'taskType', 'assigneeId', 'assigneeName',
+          'assigneeAvatar', 'assigneeRole', 'productionItems', 'priority', 'deadline',
+          'status', 'progressPercent', 'accStatus', 'accRequestedAt', 'accRequestedBy',
+          'accRequestNote', 'accReviewedAt', 'accReviewedBy', 'accReviewNote',
+          'proofPhotoUrl', 'proofLink', 'completedAt', 'createdBy', 'selfSubmitted',
+          'createdAt', 'reminderEnabled', 'reminderAt', 'reminderChannelPush',
+          'reminderChannelWhatsapp', 'reminderTarget', 'reminderSentAt', 'syncedAt'
+        ]) &&
+        data.id is string && data.id == recordId && isValidId(data.id) &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 240 &&
+        isOptString(data, 'description', 2000) &&
+        isOptEnum(data, 'taskType', ['umum', 'produksi']) &&
+        data.assigneeId is string && data.assigneeId.size() <= 128 &&
+        data.assigneeName is string && data.assigneeName.size() <= 160 &&
+        isOptString(data, 'assigneeAvatar', 2048) &&
+        isOptEnum(data, 'assigneeRole', ['owner', 'admin', 'produksi', 'konten', 'gudang']) &&
+        (!('productionItems' in data) || (
+          data.productionItems is list && data.productionItems.size() <= 100 &&
+          (data.productionItems.size() == 0 || data.productionItems[0] is map)
+        )) &&
+        data.priority is string && data.priority in ['Low', 'Medium', 'High'] &&
+        data.deadline is string && data.deadline.size() <= 64 &&
+        data.status is string && data.status in ['selesai', 'proses', 'terlambat'] &&
+        data.progressPercent is number && data.progressPercent >= 0 && data.progressPercent <= 100 &&
+        isOptEnum(data, 'accStatus', ['none', 'pending', 'approved', 'rejected']) &&
+        isOptString(data, 'accRequestedAt', 64) &&
+        isOptString(data, 'accRequestedBy', 160) &&
+        isOptString(data, 'accRequestNote', 1000) &&
+        isOptString(data, 'accReviewedAt', 64) &&
+        isOptString(data, 'accReviewedBy', 160) &&
+        isOptString(data, 'accReviewNote', 1000) &&
+        isOptString(data, 'proofPhotoUrl', 2048) &&
+        isOptString(data, 'proofLink', 2048) &&
+        isOptString(data, 'completedAt', 64) &&
+        isOptString(data, 'createdBy', 160) &&
+        isOptBool(data, 'selfSubmitted') &&
+        isOptString(data, 'createdAt', 64) &&
+        isOptBool(data, 'reminderEnabled') &&
+        isOptString(data, 'reminderAt', 64) &&
+        isOptBool(data, 'reminderChannelPush') &&
+        isOptBool(data, 'reminderChannelWhatsapp') &&
+        isOptEnum(data, 'reminderTarget', ['owner', 'assignee', 'both']) &&
+        isOptString(data, 'reminderSentAt', 64) &&
+        data.syncedAt is timestamp && data.syncedAt == request.time;
+    }
+
+    function isValidActivity(data, recordId) {
+      return data.keys().hasAll(['id', 'user', 'action', 'target', 'timestamp', 'syncedAt']) &&
+        data.keys().hasOnly(['id', 'user', 'avatarUrl', 'action', 'target', 'timestamp', 'statusType', 'syncedAt']) &&
+        data.id is string && data.id == recordId && isValidId(data.id) &&
+        data.user is string && data.user.size() <= 160 &&
+        isOptString(data, 'avatarUrl', 2048) &&
+        data.action is string && data.action.size() <= 500 &&
+        data.target is string && data.target.size() <= 500 &&
+        data.timestamp is string && data.timestamp.size() <= 64 &&
+        isOptEnum(data, 'statusType', ['selesai', 'proses', 'terlambat']) &&
+        data.syncedAt is timestamp && data.syncedAt == request.time;
+    }
+
+    // ---------- Connection Probe (single-doc get only) ----------
+    match /test/connection {
+      allow get: if isSignedIn();
+      allow list, write: if false;
+    }
+
+    // ---------- Trusted Admins Allowlist ----------
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) && isOwner() && isValidAdmin(incoming(), uid);
+      allow update: if isValidId(uid) && isOwner() && isValidAdmin(incoming(), uid) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(uid) && isOwner();
+    }
+
+    // ---------- Permanent Workspace Storage ----------
+    match /workspaces/{workspaceId} {
+      allow get: if isAllowedWorkspace(workspaceId) && isAdmin();
+      allow list: if false;
+      allow create: if isVerifiedUser() &&
+        isAllowedWorkspace(workspaceId) &&
+        isValidWorkspaceMeta(incoming(), workspaceId) &&
+        incoming().createdAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isAllowedWorkspace(workspaceId) &&
+        isValidWorkspaceMeta(incoming(), workspaceId) &&
+        incoming().workspaceId == existing().workspaceId &&
+        incoming().ownerEmail == existing().ownerEmail &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'schemaVersion', 'serverRevision', 'workLocation',
+          'reminderSettings', 'driveSyncMeta', 'counts', 'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if false;
+
+      match /employees/{recordId} {
+        allow get: if isAllowedWorkspace(workspaceId) && isValidId(recordId) && isAdmin();
+        allow list: if isAllowedWorkspace(workspaceId) && isAdmin();
+        allow create: if isVerifiedUser() && isAllowedWorkspace(workspaceId) && isValidId(recordId) &&
+          isValidEmployee(incoming(), recordId) && isAdmin() && parentWorkspaceExists(workspaceId);
+        allow update: if isVerifiedUser() && isAllowedWorkspace(workspaceId) && isValidId(recordId) &&
+          isValidEmployee(incoming(), recordId) && incoming().id == existing().id &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'username', 'passwordHash', 'userRole', 'accountStatus', 'hasAccount',
+            'name', 'role', 'department', 'email', 'phone', 'location', 'address',
+            'tenure', 'performanceNote', 'avatarUrl', 'bio', 'status',
+            'notificationsEnabled', 'createdAt', 'updatedAt'
+          ]) && isAdmin();
+        allow delete: if isAllowedWorkspace(workspaceId) && isValidId(recordId) && isAdmin();
+      }
+
+      match /attendance/{recordId} {
+        allow get: if isAllowedWorkspace(workspaceId) && isValidId(recordId) && isAdmin();
+        allow list: if isAllowedWorkspace(workspaceId) && isAdmin();
+        allow create: if isVerifiedUser() && isAllowedWorkspace(workspaceId) && isValidId(recordId) &&
+          isValidAttendance(incoming(), recordId) && isAdmin() && parentWorkspaceExists(workspaceId);
+        allow update: if isVerifiedUser() && isAllowedWorkspace(workspaceId) && isValidId(recordId) &&
+          isValidAttendance(incoming(), recordId) && incoming().id == existing().id &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'employeeId', 'employeeName', 'employeeRole', 'type', 'timestamp', 'date',
+            'latitude', 'longitude', 'accuracyMeters', 'distanceMeters', 'withinRadius',
+            'photoUrl', 'captureMethod', 'source', 'updatedAt'
+          ]) && isAdmin();
+        allow delete: if isAllowedWorkspace(workspaceId) && isValidId(recordId) && isAdmin();
+      }
+
+      match /products/{recordId} {
+        allow get: if isAllowedWorkspace(workspaceId) && isValidId(recordId) && isAdmin();
+        allow list: if isAllowedWorkspace(workspaceId) && isAdmin();
+        allow create: if isVerifiedUser() && isAllowedWorkspace(workspaceId) && isValidId(recordId) &&
+          isValidProduct(incoming(), recordId) && isAdmin() && parentWorkspaceExists(workspaceId);
+        allow update: if isVerifiedUser() && isAllowedWorkspace(workspaceId) && isValidId(recordId) &&
+          isValidProduct(incoming(), recordId) && incoming().id == existing().id &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'sku', 'name', 'category', 'jasaPerPcs', 'nilaiJualPerPcs',
+            'hargaCoret', 'hargaFinalShopee', 'biayaBahanPerPcs', 'photoUrl',
+            'beads', 'updatedAt', 'syncedAt'
+          ]) && isAdmin();
+        allow delete: if isAllowedWorkspace(workspaceId) && isValidId(recordId) && isAdmin();
+      }
+
+      match /production/{recordId} {
+        allow get: if isAllowedWorkspace(workspaceId) && isValidId(recordId) && isAdmin();
+        allow list: if isAllowedWorkspace(workspaceId) && isAdmin();
+        allow create: if isVerifiedUser() && isAllowedWorkspace(workspaceId) && isValidId(recordId) &&
+          isValidProduction(incoming(), recordId) && isAdmin() && parentWorkspaceExists(workspaceId);
+        allow update: if isVerifiedUser() && isAllowedWorkspace(workspaceId) && isValidId(recordId) &&
+          isValidProduction(incoming(), recordId) && incoming().id == existing().id &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'date', 'timestamp', 'employeeId', 'employeeName', 'productId', 'productName',
+            'category', 'qty', 'jasaPerPcs', 'nilaiJualPerPcs', 'totalJasa', 'totalNilai',
+            'totalBiayaBahan', 'attendanceId', 'photoUrl', 'notes', 'source',
+            'taskId', 'taskItemId', 'updatedAt'
+          ]) && isAdmin();
+        allow delete: if isAllowedWorkspace(workspaceId) && isValidId(recordId) && isAdmin();
+      }
+
+      match /materials/{recordId} {
+        allow get: if isAllowedWorkspace(workspaceId) && isValidId(recordId) && isAdmin();
+        allow list: if isAllowedWorkspace(workspaceId) && isAdmin();
+        allow create: if isVerifiedUser() && isAllowedWorkspace(workspaceId) && isValidId(recordId) &&
+          isValidMaterial(incoming(), recordId) && isAdmin() && parentWorkspaceExists(workspaceId);
+        allow update: if isVerifiedUser() && isAllowedWorkspace(workspaceId) && isValidId(recordId) &&
+          isValidMaterial(incoming(), recordId) && incoming().id == existing().id &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'barcode', 'name', 'variant', 'photoUrl', 'quantity', 'unit',
+            'purchaseUnit', 'conversionFactor', 'purchasePrice', 'unitPrice', 'pricePerPcs', 'minStock',
+            'supplierName', 'supplierChannel', 'supplierWhatsapp', 'supplierAddress',
+            'supplierNotes', 'notes', 'createdAt', 'updatedAt', 'updatedBy', 'syncedAt'
+          ]) && isAdmin();
+        allow delete: if isAllowedWorkspace(workspaceId) && isValidId(recordId) && isAdmin();
+      }
+
+      // Strictly append-only immutable stock audit trail
+      match /stockMovements/{recordId} {
+        allow get: if isAllowedWorkspace(workspaceId) && isValidId(recordId) && isAdmin();
+        allow list: if isAllowedWorkspace(workspaceId) && isAdmin();
+        allow create: if isVerifiedUser() && isAllowedWorkspace(workspaceId) && isValidId(recordId) &&
+          isValidStockMovement(incoming(), recordId) && isAdmin() && parentWorkspaceExists(workspaceId);
+        allow update, delete: if false;
+      }
+
+      match /procurement/{recordId} {
+        allow get: if isAllowedWorkspace(workspaceId) && isValidId(recordId) && isAdmin();
+        allow list: if isAllowedWorkspace(workspaceId) && isAdmin();
+        allow create: if isVerifiedUser() && isAllowedWorkspace(workspaceId) && isValidId(recordId) &&
+          isValidProcurement(incoming(), recordId) && isAdmin() && parentWorkspaceExists(workspaceId);
+        allow update: if isVerifiedUser() && isAllowedWorkspace(workspaceId) && isValidId(recordId) &&
+          isValidProcurement(incoming(), recordId) && incoming().id == existing().id &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'date', 'estimatedArrival', 'itemName', 'materialId', 'qty', 'unit',
+            'conversionFactor', 'targetStockUnit',
+            'unitPrice', 'totalPrice', 'channel', 'storeName', 'storeWhatsapp', 'notes',
+            'status', 'deliveryStatus', 'requestedBy', 'requestedById', 'requestedAt',
+            'reviewedBy', 'reviewedById', 'reviewedAt', 'reviewNote',
+            'recordedToStock', 'receivedBy', 'receivedById', 'receivedAt', 'receivedQty',
+            'receiveNote', 'arrivalReminderSentAt',
+            'recordedBy', 'recordedById', 'createdAt', 'updatedAt', 'syncedAt'
+          ]) && isAdmin();
+        allow delete: if isAllowedWorkspace(workspaceId) && isValidId(recordId) && isAdmin();
+      }
+
+      match /violations/{recordId} {
+        allow get: if isAllowedWorkspace(workspaceId) && isValidId(recordId) && isAdmin();
+        allow list: if isAllowedWorkspace(workspaceId) && isAdmin();
+        allow create: if isVerifiedUser() && isAllowedWorkspace(workspaceId) && isValidId(recordId) &&
+          isValidViolation(incoming(), recordId) && isAdmin() && parentWorkspaceExists(workspaceId);
+        allow update: if isVerifiedUser() && isAllowedWorkspace(workspaceId) && isValidId(recordId) &&
+          isValidViolation(incoming(), recordId) && incoming().id == existing().id &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'employeeId', 'employeeName', 'date', 'points', 'penaltyAmount',
+            'reason', 'recordedBy', 'recordedById', 'createdAt', 'updatedAt', 'syncedAt'
+          ]) && isAdmin();
+        allow delete: if isAllowedWorkspace(workspaceId) && isValidId(recordId) && isAdmin();
+      }
+
+      match /tasks/{recordId} {
+        allow get: if isAllowedWorkspace(workspaceId) && isValidId(recordId) && isAdmin();
+        allow list: if isAllowedWorkspace(workspaceId) && isAdmin();
+        allow create: if isVerifiedUser() && isAllowedWorkspace(workspaceId) && isValidId(recordId) &&
+          isValidTask(incoming(), recordId) && isAdmin() && parentWorkspaceExists(workspaceId);
+        allow update: if isVerifiedUser() && isAllowedWorkspace(workspaceId) && isValidId(recordId) &&
+          isValidTask(incoming(), recordId) && incoming().id == existing().id &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'description', 'taskType', 'assigneeId', 'assigneeName',
+            'assigneeAvatar', 'assigneeRole', 'productionItems', 'priority', 'deadline',
+            'status', 'progressPercent', 'accStatus', 'accRequestedAt', 'accRequestedBy',
+            'accRequestNote', 'accReviewedAt', 'accReviewedBy', 'accReviewNote',
+            'proofPhotoUrl', 'proofLink', 'completedAt', 'createdBy', 'selfSubmitted',
+            'createdAt', 'reminderEnabled', 'reminderAt', 'reminderChannelPush',
+            'reminderChannelWhatsapp', 'reminderTarget', 'reminderSentAt', 'syncedAt'
+          ]) && isAdmin();
+        allow delete: if isAllowedWorkspace(workspaceId) && isValidId(recordId) && isAdmin();
+      }
+
+      match /activities/{recordId} {
+        allow get: if isAllowedWorkspace(workspaceId) && isValidId(recordId) && isAdmin();
+        allow list: if isAllowedWorkspace(workspaceId) && isAdmin();
+        allow create: if isVerifiedUser() && isAllowedWorkspace(workspaceId) && isValidId(recordId) &&
+          isValidActivity(incoming(), recordId) && isAdmin() && parentWorkspaceExists(workspaceId);
+        allow update: if isVerifiedUser() && isAllowedWorkspace(workspaceId) && isValidId(recordId) &&
+          isValidActivity(incoming(), recordId) && incoming().id == existing().id &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'user', 'avatarUrl', 'action', 'target', 'timestamp', 'statusType', 'syncedAt'
+          ]) && isAdmin();
+        allow delete: if isAllowedWorkspace(workspaceId) && isValidId(recordId) && isAdmin();
+      }
+    }
+  }
+}

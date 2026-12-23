@@ -20,11 +20,13 @@ import type { GoogleCalendarEvent, Task } from '../types';
 import { getLocalDateStr } from '../utils/periodFilter';
 import {
   clearDriveAccessToken,
+  formatGoogleAuthError,
   getDriveAccessToken,
   initGoogleDriveAuth,
   logoutGoogleDrive,
   signInGoogleDrive,
   TARGET_DRIVE_EMAIL,
+  type GoogleSignInOptions,
 } from '../utils/googleDriveAuth';
 
 interface GoogleCalendarPanelProps {
@@ -137,7 +139,12 @@ export const GoogleCalendarPanel: React.FC<GoogleCalendarPanelProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [isMutating, setIsMutating] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [feedback, setFeedback] = useState<{
+    type: 'ok' | 'err';
+    text: string;
+    scopeMissing?: boolean;
+    suggestNewTab?: boolean;
+  } | null>(null);
 
   // Create / Edit Event Modal
   const [formState, setFormState] = useState<EventFormState | null>(null);
@@ -155,14 +162,16 @@ export const GoogleCalendarPanel: React.FC<GoogleCalendarPanelProps> = ({
   );
 
   const fetchCalendarEvents = useCallback(
-    async (explicitToken?: string | null) => {
+    async (
+      explicitToken?: string | null
+    ): Promise<{ ok: boolean; error?: string; scopeMissing?: boolean; email?: string }> => {
       const token = explicitToken !== undefined ? explicitToken : getDriveAccessToken();
       if (!token) {
         setHasToken(false);
         setEvents([]);
         setConnectedUser(null);
         setIsTargetEmailMatch(false);
-        return;
+        return { ok: false };
       }
 
       setIsLoading(true);
@@ -187,7 +196,7 @@ export const GoogleCalendarPanel: React.FC<GoogleCalendarPanelProps> = ({
             'x-google-access-token': token,
           },
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
 
         if (res.status === 401 || data?.needsAuth) {
           clearDriveAccessToken();
@@ -195,31 +204,38 @@ export const GoogleCalendarPanel: React.FC<GoogleCalendarPanelProps> = ({
           setEvents([]);
           setConnectedUser(null);
           setIsTargetEmailMatch(false);
-          if (data?.scopeMissing) {
-            setFeedback({
-              type: 'err',
-              text:
-                data?.error ||
-                'Izin Google Calendar belum diberikan. Klik "Sign in with Google" dan centang izin Google Calendar.',
-            });
-          }
-          return;
+          const message =
+            data?.error ||
+            (data?.scopeMissing
+              ? 'Izin Google Calendar belum diberikan. Klik "Minta Ulang Izin Google" dan centang izin Google Calendar.'
+              : 'Sesi Google kedaluwarsa. Silakan klik "Sign in with Google" ulang.');
+          setFeedback({
+            type: 'err',
+            text: message,
+            scopeMissing: Boolean(data?.scopeMissing),
+          });
+          return { ok: false, error: message, scopeMissing: Boolean(data?.scopeMissing) };
         }
 
         if (!res.ok) {
+          const message = data?.error || 'Gagal memuat jadwal dari Google Calendar.';
           setFeedback({
             type: 'err',
-            text: data?.error || 'Gagal memuat jadwal dari Google Calendar.',
+            text: message,
+            scopeMissing: Boolean(data?.scopeMissing),
           });
-          return;
+          return { ok: false, error: message, scopeMissing: Boolean(data?.scopeMissing) };
         }
 
         setHasToken(true);
         setConnectedUser(data.connectedUser || null);
         setIsTargetEmailMatch(Boolean(data.isTargetEmailMatch));
         setEvents(Array.isArray(data.events) ? data.events : []);
+        return { ok: true, email: data.connectedUser?.emailAddress };
       } catch {
-        setFeedback({ type: 'err', text: 'Gagal menghubungi server saat memuat Google Calendar.' });
+        const message = 'Gagal menghubungi server saat memuat Google Calendar.';
+        setFeedback({ type: 'err', text: message });
+        return { ok: false, error: message };
       } finally {
         setIsLoading(false);
       }
@@ -248,32 +264,42 @@ export const GoogleCalendarPanel: React.FC<GoogleCalendarPanelProps> = ({
     }
   }, [fetchCalendarEvents]);
 
-  const handleGoogleSignIn = async () => {
+  const handleGoogleSignIn = async (options?: GoogleSignInOptions) => {
     setFeedback(null);
     setIsSigningIn(true);
     try {
-      const { user, accessToken } = await signInGoogleDrive();
+      const { user, accessToken } = await signInGoogleDrive(options);
       setFirebaseUser(user);
-      setHasToken(Boolean(accessToken));
       if (!accessToken) {
+        setHasToken(false);
         setFeedback({
           type: 'err',
-          text: 'Token akses Google tidak diterima. Pastikan izin Google Calendar & Google Drive disetujui.',
+          text: 'Token akses Google tidak diterima. Klik "Minta Ulang Izin Google" lalu centang izin Google Calendar & Google Drive.',
+          scopeMissing: true,
         });
         return;
       }
-      await fetchCalendarEvents(accessToken);
+      const status = await fetchCalendarEvents(accessToken);
+      if (!status.ok) {
+        setFeedback({
+          type: 'err',
+          text:
+            status.error ||
+            'Masuk Google berhasil, tetapi akses Google Calendar ditolak. Pastikan izin Google Calendar dicentang.',
+          scopeMissing: Boolean(status.scopeMissing),
+        });
+        return;
+      }
       setFeedback({
         type: 'ok',
-        text: `Google Calendar terhubung ke ${user.email || TARGET_DRIVE_EMAIL}.`,
+        text: `Google Calendar terhubung ke ${status.email || user.email || TARGET_DRIVE_EMAIL}.`,
       });
     } catch (err) {
+      const formatted = formatGoogleAuthError(err);
       setFeedback({
         type: 'err',
-        text:
-          err instanceof Error
-            ? `Gagal masuk dengan Google: ${err.message}`
-            : 'Gagal masuk dengan akun Google.',
+        text: formatted.message,
+        suggestNewTab: formatted.suggestNewTab,
       });
     } finally {
       setIsSigningIn(false);
@@ -380,7 +406,7 @@ export const GoogleCalendarPanel: React.FC<GoogleCalendarPanelProps> = ({
         });
       }
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (res.status === 401 || data?.needsAuth) {
         clearDriveAccessToken();
         setHasToken(false);
@@ -388,6 +414,7 @@ export const GoogleCalendarPanel: React.FC<GoogleCalendarPanelProps> = ({
         setFeedback({
           type: 'err',
           text: data?.error || 'Sesi Google kedaluwarsa. Silakan Sign in with Google ulang.',
+          scopeMissing: Boolean(data?.scopeMissing),
         });
         return;
       }
@@ -555,7 +582,7 @@ export const GoogleCalendarPanel: React.FC<GoogleCalendarPanelProps> = ({
             </div>
             <button
               type="button"
-              onClick={() => void handleGoogleSignIn()}
+              onClick={() => void handleGoogleSignIn({ forceAccountSelect: true })}
               className="px-3 py-1.5 rounded-lg bg-[#FAF7F5] border border-[#9E630B]/40 text-[#4D2F2D] font-semibold cursor-pointer shrink-0"
             >
               Pilih {TARGET_DRIVE_EMAIL}
@@ -565,13 +592,38 @@ export const GoogleCalendarPanel: React.FC<GoogleCalendarPanelProps> = ({
 
         {feedback && (
           <div
-            className={`p-3 rounded-xl border text-xs ${
+            className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 p-3 rounded-xl border text-xs ${
               feedback.type === 'ok'
                 ? 'bg-[#24724B]/10 border-[#24724B]/30 text-[#24724B]'
                 : 'bg-[#B83B44]/10 border-[#B83B44]/30 text-[#B83B44]'
             }`}
           >
-            {feedback.text}
+            <span>{feedback.text}</span>
+            {feedback.type === 'err' && (feedback.scopeMissing || feedback.suggestNewTab) && (
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {feedback.scopeMissing && (
+                  <button
+                    type="button"
+                    disabled={isSigningIn}
+                    onClick={() => void handleGoogleSignIn({ forceConsent: true })}
+                    className="px-3 py-1.5 rounded-lg bg-[#FAF7F5] border border-[#B83B44]/40 text-[#4D2F2D] font-semibold hover:bg-white cursor-pointer disabled:opacity-50"
+                  >
+                    Minta Ulang Izin Google
+                  </button>
+                )}
+                {feedback.suggestNewTab && typeof window !== 'undefined' && (
+                  <a
+                    href={window.location.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#FAF7F5] border border-[#B83B44]/40 text-[#4D2F2D] font-semibold hover:bg-white"
+                  >
+                    <span>Buka di Tab Baru</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                )}
+              </div>
+            )}
           </div>
         )}
       </section>
@@ -725,6 +777,9 @@ export const GoogleCalendarPanel: React.FC<GoogleCalendarPanelProps> = ({
                           <p className="text-[11px] text-[#6D5854]">
                             {task.assigneeName} · Tenggat:{' '}
                             <strong className="text-[#A34257]">{task.deadline}</strong>
+                            {task.createdBy && !task.selfSubmitted && (
+                              <span> · Dari {task.createdBy}</span>
+                            )}
                           </p>
                         </div>
                       </label>

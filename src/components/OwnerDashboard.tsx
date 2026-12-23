@@ -1,17 +1,17 @@
 import React, { useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   Award,
   BarChart3,
+  Calculator,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
   Clock,
+  Download,
   Edit3,
-  ExternalLink,
-  FileSpreadsheet,
   Hammer,
-  Package,
   Plus,
   Search,
   ShieldCheck,
@@ -19,18 +19,19 @@ import {
   TrendingUp,
   UserCheck,
   UserPlus,
-  Users,
+  X,
   XCircle,
 } from 'lucide-react';
 import {
-  EMPLOYEE_GROUPS,
   type AttendanceRecord,
   type AuthUser,
-  type DriveSyncMeta,
   type Employee,
+  type MaterialStockItem,
+  type ProcurementRecord,
   type ProductionRecord,
   type Task,
   type UserRole,
+  type ViolationRecord,
 } from '../types';
 import { formatRupiah } from '../utils/periodFilter';
 import {
@@ -40,7 +41,7 @@ import {
   exportSingleEmployeeExcel,
 } from '../utils/brosExportImport';
 import { EmployeeFormModal } from './EmployeeFormModal';
-import { GoogleDriveServerPanel } from './GoogleDriveServerPanel';
+import { AvatarCircle } from './AvatarCircle';
 
 interface OwnerDashboardProps {
   currentUser: AuthUser;
@@ -49,25 +50,33 @@ interface OwnerDashboardProps {
   attendance: AttendanceRecord[];
   production: ProductionRecord[];
   tasks: Task[];
-  driveSyncMeta: DriveSyncMeta | null;
-  onDriveSyncMetaUpdated: (meta: DriveSyncMeta) => void;
-  onWorkspaceRestored: () => Promise<void>;
-  onOpenCalendar?: () => void;
+  violations: ViolationRecord[];
+  procurement?: ProcurementRecord[];
+  materials?: MaterialStockItem[];
   onSelectEmployee: (emp: Employee) => void;
   onEmployeesUpdated: (employees: Employee[]) => void;
   onTasksUpdated: (tasks: Task[]) => void;
   onOpenAddTask: (preselectedEmployeeId?: string) => void;
+  onOpenAddViolation: (emp: Employee) => void;
   editingEmployeeExternal?: Employee | null;
   onClearEditingEmployeeExternal?: () => void;
 }
 
 const ROLE_LABELS: Record<UserRole, string> = {
   owner: 'Owner',
-  admin: 'Admin Sistem',
+  admin: 'Admin',
   produksi: 'Tim Produksi',
   konten: 'Tim Konten',
-  gudang: 'Kepala Gudang',
+  gudang: 'Tim Gudang',
 };
+
+const EMPLOYEE_GROUP_TABS: Array<{ id: UserRole | 'all'; label: string }> = [
+  { id: 'all', label: 'Semua' },
+  { id: 'produksi', label: 'Tim Produksi' },
+  { id: 'konten', label: 'Tim Konten' },
+  { id: 'admin', label: 'Admin' },
+  { id: 'gudang', label: 'Tim Gudang' },
+];
 
 export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
   currentUser,
@@ -76,14 +85,14 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
   attendance,
   production,
   tasks,
-  driveSyncMeta,
-  onDriveSyncMetaUpdated,
-  onWorkspaceRestored,
-  onOpenCalendar,
+  violations,
+  procurement = [],
+  materials = [],
   onSelectEmployee,
   onEmployeesUpdated,
   onTasksUpdated,
   onOpenAddTask,
+  onOpenAddViolation,
   editingEmployeeExternal,
   onClearEditingEmployeeExternal,
 }) => {
@@ -100,9 +109,8 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
   // Search, Role/Group Filter & Pagination for 100+ employees
   const [empSearch, setEmpSearch] = useState('');
   const [empRoleFilter, setEmpRoleFilter] = useState<UserRole | 'all'>('all');
-  const [empGroupFilter, setEmpGroupFilter] = useState<string>('all');
   const [empPage, setEmpPage] = useState(1);
-  const [empPageSize, setEmpPageSize] = useState<number>(15);
+  const empPageSize = 15;
   const [chartShowAll, setChartShowAll] = useState(false);
 
   React.useEffect(() => {
@@ -122,9 +130,6 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
   );
 
   // KPI Metrics
-  const totalPcs = useMemo(() => production.reduce((s, p) => s + p.qty, 0), [production]);
-  const totalJasa = useMemo(() => production.reduce((s, p) => s + p.totalJasa, 0), [production]);
-  const totalNilai = useMemo(() => production.reduce((s, p) => s + p.totalNilai, 0), [production]);
 
   // Per-employee stats
   const employeeStats = useMemo(() => {
@@ -138,6 +143,10 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       const empTasks = tasks.filter((t) => t.assigneeId === emp.id);
       const doneTasks = empTasks.filter((t) => t.status === 'selesai').length;
       const taskRate = empTasks.length > 0 ? Math.round((doneTasks / empTasks.length) * 100) : 0;
+      const empViolations = violations.filter((v) => v.employeeId === emp.id);
+      const violationPoints = empViolations.reduce((s, v) => s + v.points, 0);
+      const violationPenalty = empViolations.reduce((s, v) => s + v.penaltyAmount, 0);
+      const netJasa = Math.max(0, jasa - violationPenalty);
 
       return {
         employee: emp,
@@ -149,9 +158,78 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
         doneTasks,
         totalTasks: empTasks.length,
         taskRate,
+        violationPoints,
+        violationPenalty,
+        netJasa,
       };
     });
-  }, [activeEmployees, attendance, production, tasks]);
+  }, [activeEmployees, attendance, production, tasks, violations]);
+
+  // Period Financial Summary (Accounting View)
+  const financialSummary = useMemo(() => {
+    let totalPcs = 0;
+    let totalNilai = 0;
+    let totalHpp = 0;
+    let totalJasaKotor = 0;
+    for (const p of production) {
+      totalPcs += p.qty;
+      totalNilai += p.totalNilai;
+      totalHpp += p.totalBiayaBahan || 0;
+      totalJasaKotor += p.totalJasa;
+    }
+
+    const totalPotongan = violations.reduce((s, v) => s + v.penaltyAmount, 0);
+    const activeIds = new Set(employeeStats.map((e) => e.employee.id));
+    const archivedJasa = production.reduce(
+      (s, p) => (activeIds.has(p.employeeId) ? s : s + p.totalJasa),
+      0
+    );
+    const totalJasaBersih =
+      employeeStats.reduce((s, e) => s + e.netJasa, 0) + archivedJasa;
+    const unabsorbedPotongan = Math.max(
+      0,
+      employeeStats.reduce((s, e) => s + Math.max(0, e.violationPenalty - e.jasa), 0)
+    );
+    const totalLabaKotor = totalNilai - totalHpp - totalJasaBersih;
+    const marginPct = totalNilai > 0 ? Math.round((totalLabaKotor / totalNilai) * 1000) / 10 : 0;
+
+    let kulakanApproved = 0;
+    let kulakanApprovedCount = 0;
+    let kulakanPending = 0;
+    let kulakanPendingCount = 0;
+    for (const rec of procurement) {
+      if (rec.status === 'rejected') continue;
+      if (rec.status === 'pending') {
+        kulakanPending += rec.totalPrice || 0;
+        kulakanPendingCount += 1;
+      } else {
+        kulakanApproved += rec.totalPrice || 0;
+        kulakanApprovedCount += 1;
+      }
+    }
+
+    const stockValuation = materials.reduce((s, m) => {
+      const unitCost = m.unitPrice || m.pricePerPcs || 0;
+      return s + (m.quantity > 0 && unitCost > 0 ? m.quantity * unitCost : 0);
+    }, 0);
+
+    return {
+      totalPcs,
+      totalNilai,
+      totalHpp,
+      totalJasaKotor,
+      totalPotongan,
+      unabsorbedPotongan,
+      totalJasaBersih,
+      totalLabaKotor,
+      marginPct,
+      kulakanApproved,
+      kulakanApprovedCount,
+      kulakanPending,
+      kulakanPendingCount,
+      stockValuation,
+    };
+  }, [production, violations, employeeStats, procurement, materials]);
 
   // Top produced products
   const topProducts = useMemo(() => {
@@ -180,38 +258,63 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       .slice(0, 6);
   }, [production]);
 
-  const departmentOptions = useMemo(() => {
-    const set = new Set<string>(EMPLOYEE_GROUPS);
+  const roleCounts = useMemo(() => {
+    const counts: Record<UserRole | 'all', number> = {
+      all: activeEmployees.length,
+      owner: 0,
+      admin: 0,
+      produksi: 0,
+      konten: 0,
+      gudang: 0,
+    };
     for (const e of activeEmployees) {
-      if (e.department?.trim()) set.add(e.department.trim());
+      counts[e.userRole] = (counts[e.userRole] || 0) + 1;
     }
-    return Array.from(set);
+    return counts;
   }, [activeEmployees]);
 
   const filteredEmployeeStats = useMemo(() => {
     const q = empSearch.trim().toLowerCase();
     return employeeStats.filter((s) => {
       if (empRoleFilter !== 'all' && s.employee.userRole !== empRoleFilter) return false;
-      if (empGroupFilter !== 'all' && s.employee.department !== empGroupFilter) return false;
       if (!q) return true;
+      const roleLabel = ROLE_LABELS[s.employee.userRole] || '';
       return (
         s.employee.name.toLowerCase().includes(q) ||
         (s.employee.username || '').toLowerCase().includes(q) ||
         (s.employee.department || '').toLowerCase().includes(q) ||
-        (s.employee.role || '').toLowerCase().includes(q)
+        (s.employee.role || '').toLowerCase().includes(q) ||
+        roleLabel.toLowerCase().includes(q) ||
+        s.employee.userRole.toLowerCase().includes(q)
       );
     });
-  }, [employeeStats, empSearch, empRoleFilter, empGroupFilter]);
+  }, [employeeStats, empSearch, empRoleFilter]);
 
-  const totalEmpPages =
-    empPageSize === 0 ? 1 : Math.max(1, Math.ceil(filteredEmployeeStats.length / empPageSize));
+  const totalEmpPages = Math.max(1, Math.ceil(filteredEmployeeStats.length / empPageSize));
   const safeEmpPage = Math.min(empPage, totalEmpPages);
 
+  const tableTotals = useMemo(() => {
+    let pcs = 0;
+    let jasa = 0;
+    let netJasa = 0;
+    let nilai = 0;
+    let violationPoints = 0;
+    let violationPenalty = 0;
+    for (const s of filteredEmployeeStats) {
+      pcs += s.pcs;
+      jasa += s.jasa;
+      netJasa += s.netJasa;
+      nilai += s.nilai;
+      violationPoints += s.violationPoints;
+      violationPenalty += s.violationPenalty;
+    }
+    return { pcs, jasa, netJasa, nilai, violationPoints, violationPenalty };
+  }, [filteredEmployeeStats]);
+
   const paginatedEmployeeStats = useMemo(() => {
-    if (empPageSize === 0) return filteredEmployeeStats;
     const start = (safeEmpPage - 1) * empPageSize;
     return filteredEmployeeStats.slice(start, start + empPageSize);
-  }, [filteredEmployeeStats, empPageSize, safeEmpPage]);
+  }, [filteredEmployeeStats, safeEmpPage]);
 
   const chartStats = useMemo(() => {
     const sorted = [...filteredEmployeeStats].sort((a, b) => b.nilai - a.nilai);
@@ -337,60 +440,6 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* KPI Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl p-5 space-y-2">
-          <div className="flex items-center justify-between text-xs text-[#6D5854]">
-            <span>Total Produksi</span>
-            <Package className="w-4 h-4 text-[#A34257]" />
-          </div>
-          <p className="text-2xl font-bold text-[#4D2F2D]">{totalPcs.toLocaleString('id-ID')} pcs</p>
-          <p className="text-[11px] text-[#6D5854]">{production.length} transaksi produksi</p>
-        </div>
-
-        <div className="bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl p-5 space-y-2">
-          <div className="flex items-center justify-between text-xs text-[#6D5854]">
-            <span>Total Biaya Jasa</span>
-            <Hammer className="w-4 h-4 text-[#A34257]" />
-          </div>
-          <p className="text-2xl font-bold text-[#A34257]">{formatRupiah(totalJasa)}</p>
-          <p className="text-[11px] text-[#6D5854]">Akumulasi upah perajin</p>
-        </div>
-
-        <div className="bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl p-5 space-y-2">
-          <div className="flex items-center justify-between text-xs text-[#6D5854]">
-            <span>Total Nilai Produksi</span>
-            <TrendingUp className="w-4 h-4 text-[#24724B]" />
-          </div>
-          <p className="text-2xl font-bold text-[#24724B]">{formatRupiah(totalNilai)}</p>
-          <p className="text-[11px] text-[#6D5854]">Estimasi omzet barang jadi</p>
-        </div>
-
-        <div className="bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl p-5 space-y-2">
-          <div className="flex items-center justify-between text-xs text-[#6D5854]">
-            <span>Karyawan Aktif</span>
-            <Users className="w-4 h-4 text-[#9E630B]" />
-          </div>
-          <p className="text-2xl font-bold text-[#4D2F2D]">{activeEmployees.length} orang</p>
-          <p className="text-[11px] text-[#9E630B]">
-            {pendingEmployees.length > 0
-              ? `${pendingEmployees.length} akun menunggu persetujuan`
-              : 'Semua akun aktif & terverifikasi'}
-          </p>
-        </div>
-      </div>
-
-      {/* Google Drive Central Server Sync (leoiainjember15@gmail.com) */}
-      {isManager && (
-        <GoogleDriveServerPanel
-          authToken={authToken}
-          driveSyncMeta={driveSyncMeta}
-          onDriveSyncMetaUpdated={onDriveSyncMetaUpdated}
-          onWorkspaceRestored={onWorkspaceRestored}
-          onOpenCalendar={onOpenCalendar}
-        />
-      )}
-
       {/* Pending Approvals Alert */}
       {isManager && pendingEmployees.length > 0 && (
         <section className="bg-[#FAF7F5] border border-[#9E630B]/50 rounded-2xl p-5 space-y-4">
@@ -432,8 +481,8 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                   >
                     <option value="produksi">Tim Produksi</option>
                     <option value="konten">Tim Konten</option>
-                    <option value="gudang">Kepala Gudang</option>
-                    {isManager && <option value="admin">Admin Sistem</option>}
+                    {isManager && <option value="admin">Admin</option>}
+                    <option value="gudang">Tim Gudang</option>
                   </select>
                   <button
                     type="button"
@@ -470,13 +519,112 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
         </div>
       )}
 
+      {/* Accounting Summary: Production Revenue, COGS, Net Payroll, Gross Profit & Purchases */}
+      <section className="bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl p-5 sm:p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h3 className="text-base font-bold text-[#4D2F2D] flex items-center gap-2">
+              <Calculator className="w-4 h-4 text-[#A34257]" />
+              <span>Ringkasan Keuangan &amp; Payroll Periode</span>
+            </h3>
+            <p className="text-xs text-[#6D5854]">
+              Perhitungan otomatis dari produksi ter-ACC, potongan poin, kulakan di-ACC, dan nilai stok gudang.
+            </p>
+          </div>
+          <p className="text-[11px] text-[#6D5854] tabular-nums">
+            Total output: <strong className="text-[#4D2F2D]">{financialSummary.totalPcs} pcs</strong>
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 divide-y sm:divide-y-0 sm:gap-y-4 sm:gap-x-6 border-t border-[#D7CEC9] pt-4">
+          <div className="py-2 sm:py-0">
+            <p className="text-[11px] text-[#6D5854]">Nilai Produksi (Est.)</p>
+            <p className="text-lg font-bold text-[#24724B] tabular-nums mt-0.5">
+              {formatRupiah(financialSummary.totalNilai)}
+            </p>
+            <p className="text-[10px] text-[#6D5854] mt-0.5">Pendapatan kotor produksi</p>
+          </div>
+
+          <div className="py-2 sm:py-0">
+            <p className="text-[11px] text-[#6D5854]">HPP Bahan Terpakai</p>
+            <p className="text-lg font-bold text-[#A34257] tabular-nums mt-0.5">
+              {formatRupiah(financialSummary.totalHpp)}
+            </p>
+            <p className="text-[10px] text-[#6D5854] mt-0.5">Beban bahan baku produksi</p>
+          </div>
+
+          <div className="py-2 sm:py-0">
+            <p className="text-[11px] text-[#6D5854]">Jasa Bersih Dibayar</p>
+            <p className="text-lg font-bold text-[#A34257] tabular-nums mt-0.5">
+              {formatRupiah(financialSummary.totalJasaBersih)}
+            </p>
+            <p className="text-[10px] text-[#6D5854] mt-0.5 tabular-nums">
+              {financialSummary.totalPotongan > 0 ? (
+                <>
+                  Kotor {formatRupiah(financialSummary.totalJasaKotor)} ·{' '}
+                  <span className="text-[#B83B44]">
+                    Potongan -{formatRupiah(financialSummary.totalPotongan)}
+                    {financialSummary.unabsorbedPotongan > 0
+                      ? ` (sisa -${formatRupiah(financialSummary.unabsorbedPotongan)})`
+                      : ''}
+                  </span>
+                </>
+              ) : (
+                `Kotor ${formatRupiah(financialSummary.totalJasaKotor)} · tanpa potongan`
+              )}
+            </p>
+          </div>
+
+          <div className="py-2 sm:py-0">
+            <p className="text-[11px] text-[#6D5854]">Est. Laba Kotor</p>
+            <p
+              className={`text-lg font-bold tabular-nums mt-0.5 ${
+                financialSummary.totalLabaKotor >= 0 ? 'text-[#24724B]' : 'text-[#B83B44]'
+              }`}
+            >
+              {formatRupiah(financialSummary.totalLabaKotor)}
+            </p>
+            <p className="text-[10px] text-[#6D5854] mt-0.5 tabular-nums">
+              {financialSummary.totalNilai > 0
+                ? `Margin ${financialSummary.marginPct.toFixed(1)}%${
+                    financialSummary.totalLabaKotor < 0 ? ' (rugi)' : ''
+                  }`
+                : 'Belum ada produksi'}
+            </p>
+          </div>
+
+          <div className="py-2 sm:py-0">
+            <p className="text-[11px] text-[#6D5854]">Belanja Kulakan (Di-ACC)</p>
+            <p className="text-lg font-bold text-[#A34257] tabular-nums mt-0.5">
+              {formatRupiah(financialSummary.kulakanApproved)}
+            </p>
+            <p className="text-[10px] text-[#6D5854] mt-0.5 tabular-nums">
+              {financialSummary.kulakanApprovedCount} transaksi
+              {financialSummary.kulakanPendingCount > 0
+                ? ` · ${financialSummary.kulakanPendingCount} tunggu ACC`
+                : ''}
+            </p>
+          </div>
+
+          <div className="py-2 sm:py-0">
+            <p className="text-[11px] text-[#6D5854]">Nilai Stok Gudang</p>
+            <p className="text-lg font-bold text-[#4D2F2D] tabular-nums mt-0.5">
+              {formatRupiah(financialSummary.stockValuation)}
+            </p>
+            <p className="text-[10px] text-[#6D5854] mt-0.5 tabular-nums">
+              {materials.length} jenis bahan tercatat
+            </p>
+          </div>
+        </div>
+      </section>
+
       {/* Visual SVG Bar & Line Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <section className="lg:col-span-6 bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl p-5 space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <h3 className="text-base font-bold text-[#4D2F2D] flex items-center gap-2">
-                <BarChart3 className="w-4 h-4 text-[#A34257]" />
+                <BarChart3 className="w-4 h-4 text-[#24724B]" />
                 <span>Grafik Nilai Produksi per Karyawan</span>
               </h3>
               <p className="text-xs text-[#6D5854]">
@@ -489,7 +637,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => setChartShowAll((prev) => !prev)}
-                className="px-2.5 py-1 text-[11px] font-semibold bg-[#F1ECE9] border border-[#D7CEC9] hover:border-[#A34257] text-[#A34257] rounded-lg cursor-pointer"
+                className="px-2.5 py-1 text-[11px] font-semibold bg-[#F1ECE9] border border-[#D7CEC9] hover:border-[#24724B] text-[#24724B] rounded-lg cursor-pointer"
               >
                 {chartShowAll ? 'Tampilkan Top 10' : `Lihat Semua (${filteredEmployeeStats.length})`}
               </button>
@@ -506,20 +654,20 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     <button
                       type="button"
                       onClick={() => onSelectEmployee(stat.employee)}
-                      className="font-semibold text-[#4D2F2D] hover:text-[#A34257] cursor-pointer text-left truncate pr-2"
+                      className="font-semibold text-[#4D2F2D] hover:text-[#24724B] cursor-pointer text-left truncate pr-2"
                     >
                       {stat.employee.name}{' '}
                       <span className="text-[10px] font-normal text-[#6D5854]">
                         ({stat.employee.department})
                       </span>
                     </button>
-                    <span className="text-[#A34257] font-bold shrink-0">
+                    <span className="text-[#24724B] font-bold shrink-0 tabular-nums">
                       {formatRupiah(stat.nilai)}
                     </span>
                   </div>
                   <div className="w-full h-3 rounded-full bg-[#F1ECE9] border border-[#D7CEC9] overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-[#A34257] to-[#F7C6CE] transition-all duration-500"
+                      className="h-full rounded-full bg-[#24724B] transition-all duration-500"
                       style={{ width: `${widthPct}%` }}
                     />
                   </div>
@@ -642,11 +790,24 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       </div>
 
       {/* Per-Employee Performance Table + Create / Edit / Assign Task Actions */}
-      <section className="bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl p-5 sm:p-6 space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-          <div>
+      <section className="relative bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl p-5 sm:p-6 space-y-4">
+        {isManager && (
+          <button
+            type="button"
+            disabled={filteredEmployeeStats.length === 0}
+            onClick={() => void exportEmployeeSummaryExcel(filteredEmployeeStats)}
+            className="absolute top-5 right-5 sm:top-6 sm:right-6 w-9 h-9 flex items-center justify-center text-[#24724B] bg-[#F1ECE9] hover:bg-[#D7CEC9] border border-[#24724B]/40 rounded-xl transition-colors cursor-pointer disabled:opacity-40"
+            title="Ekspor rekap kinerja karyawan ke Excel"
+            aria-label="Ekspor rekap kinerja karyawan ke Excel"
+          >
+            <Download className="w-4 h-4" />
+          </button>
+        )}
+
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pr-12">
+          <div className="min-w-0">
             <h3 className="text-base font-bold text-[#4D2F2D] flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-[#A34257]" />
+              <ShieldCheck className="w-5 h-5 text-[#A34257] shrink-0" />
               <span>Data, Kinerja &amp; Penugasan Karyawan</span>
             </h3>
             <p className="text-xs text-[#6D5854]">
@@ -655,7 +816,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
           </div>
 
           {isManager && (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={openCreateEmployee}
@@ -673,102 +834,86 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 <Plus className="w-3.5 h-3.5" />
                 <span>Input Tugas</span>
               </button>
-
-              <button
-                type="button"
-                disabled={filteredEmployeeStats.length === 0}
-                onClick={() => void exportEmployeeSummaryExcel(filteredEmployeeStats)}
-                className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#24724B] bg-[#F1ECE9] hover:bg-[#D7CEC9] border border-[#24724B]/40 rounded-xl cursor-pointer disabled:opacity-40"
-                title="Ekspor rekap kinerja seluruh karyawan sesuai filter ke Excel"
-              >
-                <FileSpreadsheet className="w-3.5 h-3.5" />
-                <span>Ekspor Excel Kinerja</span>
-              </button>
             </div>
           )}
         </div>
 
-        {/* Filter, Group & Search Bar for 100+ Employees */}
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-[#F1ECE9] border border-[#D7CEC9] rounded-xl p-3">
-          <div className="sm:col-span-5 relative">
-            <Search className="w-4 h-4 text-[#6D5854] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={empSearch}
-              onChange={(e) => {
-                setEmpSearch(e.target.value);
-                setEmpPage(1);
-              }}
-              placeholder="Cari nama, username, atau kelompok..."
-              className="w-full pl-9 pr-3 py-2 text-xs bg-[#FAF7F5] border border-[#D7CEC9] focus:border-[#A34257] rounded-lg text-[#4D2F2D] outline-none"
-            />
-          </div>
+        {/* Employee Group Quick Filter Tabs */}
+        <div className="flex flex-wrap items-center gap-2">
+          {EMPLOYEE_GROUP_TABS.map((tab) => {
+            const active = empRoleFilter === tab.id;
+            const count = roleCounts[tab.id] || 0;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setEmpRoleFilter(tab.id);
+                  setEmpPage(1);
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
+                  active
+                    ? 'bg-[#A34257] text-white border-[#A34257]'
+                    : 'bg-[#F1ECE9] text-[#4D2F2D] border-[#D7CEC9] hover:border-[#A34257]/50'
+                }`}
+              >
+                <span>{tab.label}</span>
+                <span
+                  className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold tabular-nums ${
+                    active ? 'bg-white/20 text-white' : 'bg-[#FAF7F5] text-[#6D5854]'
+                  }`}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
 
-          <div className="sm:col-span-3">
-            <select
-              value={empRoleFilter}
-              onChange={(e) => {
-                setEmpRoleFilter(e.target.value as UserRole | 'all');
+        {/* Single Unified Search Bar */}
+        <div className="flex items-center gap-1.5 bg-[#F1ECE9] border border-[#D7CEC9] focus-within:border-[#A34257] focus-within:bg-[#FAF7F5] rounded-xl pl-3 pr-2 py-1.5 transition-colors">
+          <Search className="w-4 h-4 text-[#6D5854] shrink-0 pointer-events-none" />
+          <input
+            type="text"
+            value={empSearch}
+            onChange={(e) => {
+              setEmpSearch(e.target.value);
+              setEmpPage(1);
+            }}
+            placeholder="Cari nama, username, posisi, kelompok, atau divisi..."
+            aria-label="Cari nama, username, posisi, kelompok, atau divisi"
+            className="flex-1 min-w-0 bg-transparent py-1 text-xs sm:text-sm text-[#4D2F2D] placeholder:text-[#9A8783] outline-none"
+          />
+          {empSearch && (
+            <button
+              type="button"
+              onClick={() => {
+                setEmpSearch('');
                 setEmpPage(1);
               }}
-              className="w-full px-3 py-2 text-xs bg-[#FAF7F5] border border-[#D7CEC9] rounded-lg text-[#4D2F2D] outline-none"
+              aria-label="Hapus pencarian"
+              title="Hapus pencarian"
+              className="w-7 h-7 flex items-center justify-center rounded-lg text-[#6D5854] hover:text-[#4D2F2D] hover:bg-[#E8E0DC] transition-colors cursor-pointer shrink-0"
             >
-              <option value="all">Semua Peran ({activeEmployees.length})</option>
-              <option value="produksi">Tim Produksi</option>
-              <option value="konten">Tim Konten</option>
-              <option value="gudang">Kepala Gudang</option>
-              <option value="admin">Admin Sistem</option>
-              <option value="owner">Owner</option>
-            </select>
-          </div>
-
-          <div className="sm:col-span-2">
-            <select
-              value={empGroupFilter}
-              onChange={(e) => {
-                setEmpGroupFilter(e.target.value);
-                setEmpPage(1);
-              }}
-              className="w-full px-3 py-2 text-xs bg-[#FAF7F5] border border-[#D7CEC9] rounded-lg text-[#4D2F2D] outline-none"
-            >
-              <option value="all">Semua Kelompok</option>
-              {departmentOptions.map((dept) => (
-                <option key={dept} value={dept}>
-                  {dept}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="sm:col-span-2">
-            <select
-              value={empPageSize}
-              onChange={(e) => {
-                setEmpPageSize(Number(e.target.value));
-                setEmpPage(1);
-              }}
-              className="w-full px-3 py-2 text-xs bg-[#FAF7F5] border border-[#D7CEC9] rounded-lg text-[#4D2F2D] outline-none"
-            >
-              <option value={15}>15 / halaman</option>
-              <option value={25}>25 / halaman</option>
-              <option value={50}>50 / halaman</option>
-              <option value={0}>Semua ({filteredEmployeeStats.length})</option>
-            </select>
-          </div>
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[960px] text-left border-collapse text-xs">
+          <table className="w-full min-w-[1160px] text-left border-collapse text-xs">
             <thead>
               <tr className="border-b border-[#D7CEC9] text-[#6D5854]">
                 <th className="py-2.5 px-3">Karyawan</th>
                 <th className="py-2.5 px-3">Kelompok / Tim</th>
                 <th className="py-2.5 px-3">Peran</th>
-                <th className="py-2.5 px-3">Hadir</th>
-                <th className="py-2.5 px-3">Produksi</th>
-                <th className="py-2.5 px-3">Total Jasa</th>
-                <th className="py-2.5 px-3">Nilai Produksi</th>
+                <th className="py-2.5 px-3 text-right">Hadir</th>
+                <th className="py-2.5 px-3 text-right">Produksi</th>
+                <th className="py-2.5 px-3 text-right">Jasa Kotor</th>
+                <th className="py-2.5 px-3 text-right">Jasa Bersih</th>
+                <th className="py-2.5 px-3 text-right">Nilai Produksi</th>
                 <th className="py-2.5 px-3">Progres Tugas</th>
+                <th className="py-2.5 px-3 text-right">Poin</th>
                 {isManager && <th className="py-2.5 px-3 text-right">Aksi</th>}
               </tr>
             </thead>
@@ -778,6 +923,13 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                   isManager &&
                   s.employee.userRole !== 'owner' &&
                   s.employee.id !== currentUser.id;
+                const canPenalize =
+                  isManager &&
+                  s.employee.userRole !== 'owner' &&
+                  !(
+                    currentUser.role === 'admin' &&
+                    (s.employee.id === currentUser.id || s.employee.userRole === 'admin')
+                  );
 
                 return (
                   <tr key={s.employee.id} className="hover:bg-[#F1ECE9]/60">
@@ -787,12 +939,12 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                         onClick={() => onSelectEmployee(s.employee)}
                         className="flex items-center gap-2.5 text-left cursor-pointer group"
                       >
-                        <img
+                        <AvatarCircle
                           src={s.employee.avatarUrl}
-                          alt={s.employee.name}
-                          className="w-9 h-9 rounded-full object-cover border border-[#A34257]/70 shrink-0"
+                          name={s.employee.name}
+                          className="w-9 h-9 border border-[#A34257]/70 text-xs"
                         />
-                          <div>
+                        <div>
                           <p className="font-bold text-[#4D2F2D] group-hover:text-[#A34257] transition-colors">
                             {s.employee.name}
                           </p>
@@ -809,10 +961,10 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                         </div>
                       </button>
                     </td>
-                    <td className="py-3 px-3">
-                      <span className="px-2 py-1 rounded-md bg-[#F1ECE9] border border-[#D7CEC9] text-[#4D2F2D] text-[11px] whitespace-nowrap">
-                        {s.employee.department}
-                      </span>
+                    <td className="py-3 px-3 text-[#4D2F2D] text-[11px] whitespace-nowrap">
+                      {s.employee.department === 'Admin Sistem'
+                        ? 'Admin'
+                        : s.employee.department || ROLE_LABELS[s.employee.userRole]}
                     </td>
                     <td className="py-3 px-3">
                       {isManager && s.employee.userRole !== 'owner' ? (
@@ -825,31 +977,66 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                         >
                           <option value="produksi">Tim Produksi</option>
                           <option value="konten">Tim Konten</option>
-                          <option value="gudang">Kepala Gudang</option>
-                          {isManager && <option value="admin">Admin Sistem</option>}
+                          {isManager && <option value="admin">Admin</option>}
+                          <option value="gudang">Tim Gudang</option>
                         </select>
                       ) : (
-                        <span className="px-2.5 py-1 rounded-md bg-[#F2B6C0]/30 text-[#A34257] font-semibold">
+                        <span className="text-[#A34257] font-semibold">
                           {ROLE_LABELS[s.employee.userRole]}
                         </span>
                       )}
                     </td>
-                    <td className="py-3 px-3 font-medium text-[#4D2F2D]">{s.presentDays} hr</td>
-                    <td className="py-3 px-3 font-bold text-[#4D2F2D]">{s.pcs} pcs</td>
-                    <td className="py-3 px-3 font-semibold text-[#A34257]">{formatRupiah(s.jasa)}</td>
-                    <td className="py-3 px-3 font-semibold text-[#24724B]">
+                    <td className="py-3 px-3 text-right font-medium text-[#4D2F2D] tabular-nums whitespace-nowrap">
+                      {s.presentDays} hr
+                    </td>
+                    <td className="py-3 px-3 text-right font-bold text-[#4D2F2D] tabular-nums whitespace-nowrap">
+                      {s.pcs} pcs
+                    </td>
+                    <td className="py-3 px-3 text-right font-semibold text-[#A34257] tabular-nums whitespace-nowrap">
+                      {formatRupiah(s.jasa)}
+                    </td>
+                    <td className="py-3 px-3 text-right tabular-nums whitespace-nowrap">
+                      <p className="font-bold text-[#24724B]">{formatRupiah(s.netJasa)}</p>
+                      {s.violationPenalty > 0 && (
+                        <p className="text-[10px] text-[#B83B44]">
+                          -{formatRupiah(s.violationPenalty)}
+                        </p>
+                      )}
+                    </td>
+                    <td className="py-3 px-3 text-right font-semibold text-[#24724B] tabular-nums whitespace-nowrap">
                       {formatRupiah(s.nilai)}
                     </td>
                     <td className="py-3 px-3 min-w-[130px]">
                       <div className="flex items-center justify-between text-[11px] mb-1">
-                        <span className="text-[#4D2F2D]">
+                        <span className="text-[#4D2F2D] tabular-nums">
                           {s.doneTasks}/{s.totalTasks} tugas
                         </span>
-                        <span className="text-[#6D5854]">{s.taskRate}%</span>
+                        <span className="text-[#6D5854] tabular-nums">{s.taskRate}%</span>
                       </div>
                       <div className="w-full h-2 rounded-full bg-[#F1ECE9] overflow-hidden">
-                        <div className="h-full bg-[#C4D6CC]" style={{ width: `${s.taskRate}%` }} />
+                        <div className="h-full bg-[#24724B]" style={{ width: `${s.taskRate}%` }} />
                       </div>
+                    </td>
+                    <td className="py-3 px-3 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => onSelectEmployee(s.employee)}
+                        className="text-right cursor-pointer group"
+                        title="Lihat riwayat poin pelanggaran"
+                      >
+                        {s.violationPoints > 0 ? (
+                          <>
+                            <p className="font-bold text-[#B83B44] group-hover:underline tabular-nums">
+                              -{s.violationPoints} poin
+                            </p>
+                            <p className="text-[10px] text-[#B83B44]/85 tabular-nums">
+                              {formatRupiah(s.violationPenalty)}
+                            </p>
+                          </>
+                        ) : (
+                          <span className="text-[#6D5854] tabular-nums">0</span>
+                        )}
+                      </button>
                     </td>
                     {isManager && (
                       <td className="py-3 px-3">
@@ -863,6 +1050,18 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                             <Edit3 className="w-3.5 h-3.5" />
                             <span>Edit</span>
                           </button>
+
+                          {canPenalize && (
+                            <button
+                              type="button"
+                              onClick={() => onOpenAddViolation(s.employee)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#B83B44]/10 border border-[#B83B44]/35 text-[#B83B44] hover:bg-[#B83B44] hover:text-white font-semibold cursor-pointer whitespace-nowrap"
+                              title={`Beri poin pelanggaran ke ${s.employee.name} (-1 = Rp 10.000)`}
+                            >
+                              <AlertTriangle className="w-3.5 h-3.5" />
+                              <span>Poin</span>
+                            </button>
+                          )}
 
                           <button
                             type="button"
@@ -882,13 +1081,15 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                                 attendance: attendance.filter((a) => a.employeeId === s.employee.id),
                                 production: production.filter((p) => p.employeeId === s.employee.id),
                                 tasks: s.empTasks,
+                                violationPoints: s.violationPoints,
+                                violationPenalty: s.violationPenalty,
                               })
                             }
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#24724B]/10 border border-[#24724B]/40 text-[#24724B] hover:bg-[#C4D6CC] hover:text-[#4D2F2D] font-semibold cursor-pointer"
+                            className="inline-flex items-center justify-center p-1.5 rounded-lg bg-[#24724B]/10 border border-[#24724B]/40 text-[#24724B] hover:bg-[#C4D6CC] hover:text-[#4D2F2D] transition-colors cursor-pointer"
                             title={`Ekspor absen & kinerja ${s.employee.name} ke Excel`}
+                            aria-label={`Ekspor absen & kinerja ${s.employee.name} ke Excel`}
                           >
-                            <FileSpreadsheet className="w-3.5 h-3.5" />
-                            <span>Excel</span>
+                            <Download className="w-3.5 h-3.5" />
                           </button>
 
                           {canDelete && (
@@ -914,12 +1115,44 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               })}
               {paginatedEmployeeStats.length === 0 && (
                 <tr>
-                  <td colSpan={isManager ? 9 : 8} className="py-8 text-center text-xs text-[#6D5854]">
+                  <td colSpan={isManager ? 11 : 10} className="py-8 text-center text-xs text-[#6D5854]">
                     Tidak ada karyawan yang sesuai dengan filter pencarian.
                   </td>
                 </tr>
               )}
             </tbody>
+            {filteredEmployeeStats.length > 0 && (
+              <tfoot>
+                <tr className="border-t-2 border-[#D7CEC9] bg-[#F1ECE9] text-[#4D2F2D]">
+                  <td colSpan={4} className="py-2.5 px-3 font-bold">
+                    Total ({filteredEmployeeStats.length} karyawan)
+                  </td>
+                  <td className="py-2.5 px-3 text-right font-bold tabular-nums whitespace-nowrap">
+                    {tableTotals.pcs} pcs
+                  </td>
+                  <td className="py-2.5 px-3 text-right font-bold text-[#A34257] tabular-nums whitespace-nowrap">
+                    {formatRupiah(tableTotals.jasa)}
+                  </td>
+                  <td className="py-2.5 px-3 text-right font-bold text-[#24724B] tabular-nums whitespace-nowrap">
+                    {formatRupiah(tableTotals.netJasa)}
+                  </td>
+                  <td className="py-2.5 px-3 text-right font-bold text-[#24724B] tabular-nums whitespace-nowrap">
+                    {formatRupiah(tableTotals.nilai)}
+                  </td>
+                  <td className="py-2.5 px-3" />
+                  <td className="py-2.5 px-3 text-right font-bold tabular-nums whitespace-nowrap">
+                    {tableTotals.violationPoints > 0 ? (
+                      <span className="text-[#B83B44]">
+                        -{tableTotals.violationPoints} ({formatRupiah(tableTotals.violationPenalty)})
+                      </span>
+                    ) : (
+                      <span className="text-[#6D5854]">0</span>
+                    )}
+                  </td>
+                  {isManager && <td className="py-2.5 px-3" />}
+                </tr>
+              </tfoot>
+            )}
           </table>
         </div>
 
@@ -993,10 +1226,10 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     onClick={() => onSelectEmployee(s.employee)}
                     className="flex items-center gap-2 text-left cursor-pointer group min-w-0"
                   >
-                    <img
+                    <AvatarCircle
                       src={s.employee.avatarUrl}
-                      alt={s.employee.name}
-                      className="w-8 h-8 rounded-full object-cover border border-[#A34257]/60 shrink-0"
+                      name={s.employee.name}
+                      className="w-8 h-8 border border-[#A34257]/60 text-[11px]"
                     />
                     <div className="min-w-0">
                       <p className="text-xs font-bold text-[#4D2F2D] group-hover:text-[#A34257] truncate">
@@ -1041,6 +1274,8 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                           className={`px-1.5 py-0.5 rounded text-[10px] font-semibold shrink-0 ${
                             t.status === 'selesai'
                               ? 'bg-[#24724B]/15 text-[#24724B]'
+                              : t.accStatus === 'pending'
+                              ? 'bg-[#A34257]/15 text-[#A34257]'
                               : t.status === 'proses'
                               ? 'bg-[#9E630B]/15 text-[#9E630B]'
                               : 'bg-[#B83B44]/15 text-[#B83B44]'
@@ -1048,6 +1283,8 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                         >
                           {t.status === 'selesai'
                             ? 'Selesai'
+                            : t.accStatus === 'pending'
+                            ? 'Menunggu ACC'
                             : t.status === 'proses'
                             ? 'Proses'
                             : 'Terlambat'}
@@ -1065,20 +1302,20 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       {/* Latest Attendance & Production Feeds */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <section className="bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl p-5 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-[#4D2F2D] flex items-center gap-2">
-              <Clock className="w-4 h-4 text-[#A34257]" />
-              <span>Absensi Terbaru (Foto &amp; Lokasi GPS)</span>
+          <div className="flex items-start justify-between gap-2">
+            <h3 className="text-sm font-bold text-[#4D2F2D] flex items-center gap-2 min-w-0">
+              <Clock className="w-4 h-4 text-[#A34257] shrink-0" />
+              <span>Absensi Terbaru (Foto Real-Time)</span>
             </h3>
             <button
               type="button"
               disabled={attendance.length === 0}
               onClick={() => void exportAttendanceExcel(attendance)}
-              className="flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold text-[#24724B] bg-[#F1ECE9] hover:bg-[#D7CEC9] border border-[#24724B]/40 rounded-lg cursor-pointer disabled:opacity-40 shrink-0"
+              className="w-8 h-8 flex items-center justify-center text-[#24724B] bg-[#F1ECE9] hover:bg-[#D7CEC9] border border-[#24724B]/40 rounded-lg transition-colors cursor-pointer disabled:opacity-40 shrink-0"
               title="Ekspor absensi ke Excel"
+              aria-label="Ekspor absensi ke Excel"
             >
-              <FileSpreadsheet className="w-3.5 h-3.5" />
-              <span>Ekspor Excel</span>
+              <Download className="w-3.5 h-3.5" />
             </button>
           </div>
           <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
@@ -1088,10 +1325,10 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#F1ECE9] border border-[#D7CEC9]"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <img
+                  <AvatarCircle
                     src={att.photoUrl}
-                    alt={att.employeeName}
-                    className="w-10 h-10 rounded-full object-cover border border-[#A34257]/60 shrink-0"
+                    name={att.employeeName}
+                    className="w-10 h-10 border border-[#A34257]/60 text-xs"
                   />
                   <div className="min-w-0 text-xs">
                     <p className="font-bold text-[#4D2F2D] truncate">
@@ -1106,19 +1343,13 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                         hour: '2-digit',
                         minute: '2-digit',
                       })}{' '}
-                      · Akurasi ±{att.accuracyMeters}m
+                      · Kamera Langsung
                     </p>
                   </div>
                 </div>
-                <a
-                  href={`https://www.google.com/maps?q=${att.latitude},${att.longitude}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-xs text-[#A34257] hover:underline flex items-center gap-1 shrink-0"
-                >
-                  <span>Peta</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
+                <span className="px-2 py-0.5 rounded-md bg-[#24724B]/10 text-[#24724B] text-[10px] font-semibold shrink-0">
+                  Real-Time
+                </span>
               </div>
             ))}
             {attendance.length === 0 && (
@@ -1128,20 +1359,20 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
         </section>
 
         <section className="bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl p-5 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-[#4D2F2D] flex items-center gap-2">
-              <Hammer className="w-4 h-4 text-[#A34257]" />
+          <div className="flex items-start justify-between gap-2">
+            <h3 className="text-sm font-bold text-[#4D2F2D] flex items-center gap-2 min-w-0">
+              <Hammer className="w-4 h-4 text-[#A34257] shrink-0" />
               <span>Produksi Terbaru</span>
             </h3>
             <button
               type="button"
               disabled={production.length === 0}
               onClick={() => void exportProductionExcel(production)}
-              className="flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold text-[#24724B] bg-[#F1ECE9] hover:bg-[#D7CEC9] border border-[#24724B]/40 rounded-lg cursor-pointer disabled:opacity-40 shrink-0"
+              className="w-8 h-8 flex items-center justify-center text-[#24724B] bg-[#F1ECE9] hover:bg-[#D7CEC9] border border-[#24724B]/40 rounded-lg transition-colors cursor-pointer disabled:opacity-40 shrink-0"
               title="Ekspor produksi ke Excel"
+              aria-label="Ekspor produksi ke Excel"
             >
-              <FileSpreadsheet className="w-3.5 h-3.5" />
-              <span>Ekspor Excel</span>
+              <Download className="w-3.5 h-3.5" />
             </button>
           </div>
           <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">

@@ -7,26 +7,54 @@ import {
   Sparkles,
 } from 'lucide-react';
 import type {
+  ActivityItem,
+  AuthUser,
+  MaterialStockItem,
   PeriodFilter,
   ProcurementAnalysisResult,
+  ProcurementRecord,
   ProductMaster,
   ProductionRecord,
+  StockMovementRecord,
 } from '../types';
 import { computeBeadUsageSummary } from '../utils/brosExportImport';
 import { formatRupiah, getDateRangeForFilter } from '../utils/periodFilter';
+import { ProcurementLogSection, type ProcurementSubTab } from './ProcurementLogSection';
 
 interface ProcurementAiPanelProps {
+  currentUser: AuthUser;
   authToken: string;
   period: PeriodFilter;
   production: ProductionRecord[];
   products: ProductMaster[];
+  materials: MaterialStockItem[];
+  records: ProcurementRecord[];
+  allRecords: ProcurementRecord[];
+  onRecordsUpdated: (records: ProcurementRecord[]) => void;
+  onMaterialsUpdated?: (materials: MaterialStockItem[]) => void;
+  onActivitiesUpdated?: (activities: ActivityItem[]) => void;
+  onStockMovementsUpdated?: (movements: StockMovementRecord[], total?: number) => void;
+  onOpenStockTab: () => void;
+  activeSubTab?: ProcurementSubTab;
+  onSubTabChange?: (tab: ProcurementSubTab) => void;
 }
 
 export const ProcurementAiPanel: React.FC<ProcurementAiPanelProps> = ({
+  currentUser,
   authToken,
   period,
   production,
   products,
+  materials,
+  records,
+  allRecords,
+  onRecordsUpdated,
+  onMaterialsUpdated,
+  onActivitiesUpdated,
+  onStockMovementsUpdated,
+  onOpenStockTab,
+  activeSubTab,
+  onSubTabChange,
 }) => {
   const { label: periodLabel } = getDateRangeForFilter(period);
   const beadSummary = useMemo(
@@ -79,12 +107,29 @@ export const ProcurementAiPanel: React.FC<ProcurementAiPanelProps> = ({
 
   return (
     <div className="space-y-6">
+      <ProcurementLogSection
+        currentUser={currentUser}
+        authToken={authToken}
+        periodLabel={periodLabel}
+        products={products}
+        materials={materials}
+        records={records}
+        allRecords={allRecords}
+        onRecordsUpdated={onRecordsUpdated}
+        onMaterialsUpdated={onMaterialsUpdated}
+        onActivitiesUpdated={onActivitiesUpdated}
+        onStockMovementsUpdated={onStockMovementsUpdated}
+        onOpenStockTab={onOpenStockTab}
+        activeSubTab={activeSubTab}
+        onSubTabChange={onSubTabChange}
+      />
+
       <section className="bg-[#FAF7F5] border border-[#D7CEC9] rounded-2xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>
             <h2 className="text-lg font-bold text-[#4D2F2D] flex items-center gap-2">
               <Boxes className="w-5 h-5 text-[#A34257]" />
-              <span>Kebutuhan Manik &amp; Analisis Kulakan AI (Kepala Gudang)</span>
+              <span>Kebutuhan Manik &amp; Analisis Kulakan AI (Tim Gudang)</span>
             </h2>
             <p className="text-xs text-[#6D5854]">
               Menghitung pemakaian tiap manik dari produksi periode <strong>{periodLabel}</strong>{' '}
